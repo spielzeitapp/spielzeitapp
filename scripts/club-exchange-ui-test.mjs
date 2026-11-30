@@ -37,7 +37,7 @@ class Query{
  return Promise.resolve({data:copy(this.isSingle?rows[0]||null:rows),error:null}).then(resolve,reject);
  }catch(e){return Promise.reject(e).then(resolve,reject);}}
 }
-export const supabase={rpc:async()=>({data:true,error:null}),from:table=>new Query(table),auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},storage:{from:()=>({
+export const supabase={rpc:async name=>({data:name==='exchange_fund_options'?[]:true,error:null}),from:table=>new Query(table),auth:{getSession:async()=>({data:{session:{access_token:'fixture'}}})},storage:{from:()=>({
  createSignedUrls:async paths=>({data:paths.map(path=>({path,signedUrl:shirt})),error:null}),
  upload:async(path,blob)=>{state.uploads.push({path,size:blob.size,type:blob.type});return {error:null};},remove:async()=>({error:null})})}};
 window.fetch=async()=>{state.pushCalls++;return {ok:true,json:async()=>({sent:1})};};
@@ -83,17 +83,25 @@ try{
  await mount('owner');
  await click('Inserat');
  const labelInput=label=>app.root.findAllByType('label').find(l=>text(l).startsWith(label)).findByType('input');
- await act(async()=>{labelInput('Bezeichnung').props.onChange({target:{value:'USC Trainingsshirt'}});});
- assert.equal(app.root.findByType('dialog').findAllByType('select').length,0,'editor uses buttons, no dropdown arrows');
- const choose=async(label,value)=>{const group=app.root.findAllByType('fieldset').find(f=>f.children.some(c=>c.type==='legend'&&text(c)===label));assert.ok(group,label);const option=group.findAllByType('button').find(b=>text(b)===value);assert.ok(option,value);await act(async()=>option.props.onClick());};
- await choose('Artikel','Schuhe');await choose('Schuhgröße','35');
- assert.equal(labelInput('Größe').props.value,'35');
- await choose('Welche Schuhe?','Laufschuhe');assert.equal(labelInput('Größe').props.value,'35');
- await choose('Artikel','Zubehör');await choose('Welches Zubehör?','Torwarthandschuhe');await choose('Größe','7');
- await choose('Artikel','T-Shirt');assert.equal(labelInput('Größe').props.value,'','switching size systems clears incompatible size');
+ const labelSelect=label=>app.root.findByType('dialog').findAllByType('label').find(l=>typeof l.children[0]==='string'&&l.children[0]===label).findByType('select');
+ const choose=async(label,value)=>await act(async()=>{labelSelect(label).props.onChange({target:{value}});});
+ await act(async()=>{labelInput('Titel').props.onChange({target:{value:'USC Trainingsshirt'}});});
+ await click('Vorschlag: Trikots & T-Shirts');
+ assert.equal(labelSelect('Kategorie').props.value,'T-Shirt');
+ await choose('Kategorie','Schuhe');await choose('Schuhgröße','35');
+ await choose('Kategorie','Laufschuhe');assert.equal(labelSelect('Schuhgröße').props.value,'35');
+ await choose('Kategorie','Torwarthandschuhe');await choose('Größe','7');
+ await choose('Kategorie','T-Shirt');assert.equal(labelSelect('Größe').props.value,'','switching size systems clears incompatible size');
+ await choose('Größe','__custom_size__');
+ await act(async()=>{labelInput('Andere Größe').props.onChange({target:{value:'128/134'}});});
+ assert.equal(labelInput('Andere Größe').props.value,'128/134');
  await choose('Größe','128');await choose('Zustand','Gut');
- await choose('Angebot','Verkaufen');assert.ok(labelInput('Preis in Euro'));
- await choose('Angebot','Gratis');
+ await choose('Abgabeart','Verkaufen');assert.ok(labelInput('Preis in Euro'));
+ await choose('Abgabeart','Spende');
+ assert.match(text(app.toJSON()),/Die Spende ist freiwillig/);
+ assert.ok(!app.root.findAllByType('label').some(l=>text(l).startsWith('Preis in Euro')));
+ await click('Fotos hinzufügenKamera oder Galerie');
+ assert.equal(app.root.findByProps({id:'exchange-photo-sources'}).props.hidden,false);
 
  await act(async()=>{app.root.findAllByType('input').find(i=>i.props.multiple).props.onChange({target:{files:[new File(['png-fixture'],'shirt.png',{type:'image/png'})],value:''}});});
  await act(async()=>{app.root.findAllByType('label').find(l=>text(l).includes('erwachsene Person')).findByType('input').props.onChange({target:{checked:true}});});
@@ -107,6 +115,8 @@ try{
  assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').category,'T-Shirt');
  assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').condition,'Gut');
  assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').size,'128');
+ assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').offer,'Gratis');
+ assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').voluntary_donation,true);
  assert.equal(window.exchangeFixture.uploads[0].type,'image/jpeg');
  assert.match(window.exchangeFixture.uploads[0].path,/^club\/owner\//);
  assert.equal(window.exchangeFixture.tables.exchange_listings.find(l=>l.title==='USC Trainingsshirt').status,'Verfügbar');
