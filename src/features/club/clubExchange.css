@@ -62,3 +62,90 @@ html[data-market-theme=light] .exchange .exchange-edit-action button.exchange-ed
 html[data-market-theme=light] .exchange .exchange-edit-action button.exchange-edit-listing svg{color:#fff;flex:none}
 .exchange .exchange-edit-action button.exchange-edit-listing:focus-visible{outline:3px solid #e65b7b;outline-offset:3px}
 .exchange .exchange-edit-action button.exchange-edit-listing:active{background:#801730}
+
+/* Listing editor: compact fields with a persistent action bar. */
+.exchange-listing-editor .exchange-editor-form>.exchange-heading {
+  padding-block: max(12px, env(safe-area-inset-top, 0px)) 12px;
+}
+.exchange-listing-editor .exchange-heading>button {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+}
+.exchange-listing-editor .exchange-photo-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.exchange-listing-editor .exchange-photo-heading span,
+.exchange-listing-editor .exchange-photo-toggle small {
+  color: var(--exchange-muted, #b8b3bd);
+  font-size: 13px;
+}
+.exchange-listing-editor .exchange-photo-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  min-height: 60px;
+  border-style: dashed;
+  border-color: rgb(var(--club-accent-text-rgb, 225 109 136)/.65);
+  background: rgb(var(--club-primary-rgb, 122 29 42)/.18);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.exchange-listing-editor .exchange-photo-toggle svg {
+  color: rgb(var(--club-accent-text-rgb, 225 109 136));
+}
+.exchange-listing-editor .exchange-photo-toggle small {
+  display: block;
+  font-weight: 400;
+}
+.exchange-listing-editor .exchange-photo-sources {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.exchange-listing-editor .exchange-photo-sources[hidden] { display: none; }
+.exchange-listing-editor .exchange-photo-sources button { flex: 1; }
+.exchange-listing-editor .exchange-photo-note { margin: 6px 0 10px; color: var(--exchange-muted, #b8b3bd); }
+.exchange-listing-editor .exchange-listing-details { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.exchange-listing-editor .exchange-listing-details label { min-width: 0; }
+.exchange-listing-editor .exchange-category-suggestion {
+  justify-content: flex-start;
+  padding: 4px 0;
+  min-height: 36px;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-align: left;
+  font-size: 13px;
+}
+.exchange-listing-editor .exchange-editor-actions { display: flex; gap: 8px; }
+.exchange-listing-editor .exchange-editor-actions button {
+  flex: 1;
+  padding: 8px;
+  border-radius: 10px;
+  white-space: normal;
+  font-size: 14px;
+  font-weight: 750;
+}
+.exchange-listing-editor .exchange-editor-actions .exchange-primary { flex: 1.15; }
+.exchange-listing-editor .exchange-draft-status { margin: 0 0 6px; }
+.exchange-listing-editor .exchange-draft-status:empty { display: none; }
+@media (max-width: 640px) {
+  .exchange-listing-editor[open] {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .exchange-listing-editor .exchange-editor-body { padding-top: 12px; }
+  .exchange-listing-editor .exchange-editor-footer { padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px)); }
+}

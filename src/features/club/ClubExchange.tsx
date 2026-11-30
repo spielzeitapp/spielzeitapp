@@ -6,7 +6,7 @@ import {TeamFundFields,TeamFundDetail,type FundRow} from './TeamFundFields';
 import {buildFundSplit,fundPrice,fundCents,fundMoney,type FundSplit} from './teamFund';
 import {ListingPhotoActions} from './ListingPhotoActions';
 import {ExchangePhotoGallery} from './ExchangePhotoGallery';
-import {ExchangeArticleChoices} from './ExchangeArticleChoices';
+import { accessListingDraft, emptyListingForm, suggestedListingCategory } from './exchangeListingDraft';
 import {useSavedListings} from './useSavedListings';
 import {SaveListingButton} from './SaveListingButton';
 import { MarketLegalLinks } from './MarketLegalLinks';
@@ -18,14 +18,19 @@ import type { ClubSeason } from './uscClub';
 import { notifyNotificationsReadChanged } from '../../lib/notificationsReadState';
 import { ExchangeChoiceGroup } from './ExchangeChoiceGroup';
 import { ExchangeFilterSheet } from './ExchangeFilterSheet';
-import { isExchangeShoe, exchangeSizeSystem, exchangeSizeOptions, selectExchangeItems, type CatalogSort } from './exchangeCatalog';
+import { EXCHANGE_ACCESSORIES, EXCHANGE_CATEGORIES, EXCHANGE_CLOTHING_CATEGORIES, EXCHANGE_SHOE_TYPES, isExchangeShoe, exchangeSizeSystem, exchangeSizeOptions, selectExchangeItems, type CatalogSort } from './exchangeCatalog';
 import './clubExchange.css';
 
 type Listing = { id: string; club_id: string; owner_id: string; owner_label: string; title: string; category: string; size: string; condition: string; offer: string; price: number | null; description: string; team_label: string; status: string; photo_paths: string[]; created_at: string; is_public?: boolean; revision: number; archived_at?: string|null; completion_outcome?: string|null; voluntary_donation?:boolean;donation_team_id?:string|null;team_fund_split?: FundSplit[] };
 type Thread = { id: string; listing_id: string; requester_id: string; requester_label: string; requester_team_label?: string; created_at: string };
 type Message = { id: string; thread_id: string; sender_id: string; body: string; created_at: string };
 const conditions = ['Wie neu', 'Sehr gut', 'Gut', 'Gebraucht'];
-const emptyForm = { title: '', category: 'Pulli', size: '', condition: 'Sehr gut', offer: 'Gratis', price: '', description: '', team_label: '' };
+const offerLabels = {
+  Gratis: 'Verschenken', Spende: 'Spende für unseren Verein', Verkaufen: 'Verkaufen',
+  Tauschen: 'Tauschen', 'Fürs Team': 'Fester Teambeitrag',
+} as const;
+const customSizeValue = '__custom_size__';
+const categoryLabel = (value: string) => value === 'T-Shirt' ? 'Trikots & T-Shirts' : value;
 const stamp = (value: string) => new Date(value).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' });
 const priceLabel = fundPrice;
 const errorText = (error: unknown) => error instanceof Error ? error.message : 'Das hat nicht geklappt. Bitte erneut versuchen.';
@@ -77,10 +82,16 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const [completed,setCompleted]=useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editingRevision, setEditingRevision] = useState(0);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyListingForm);
   const [voluntary,setVoluntary]=useState(false),[donationTarget,setDonationTarget]=useState(''),[donationAmount,setDonationAmount]=useState('0');
   const [fundRows,setFundRows]=useState<FundRow[]>([]);
   const [files, setFiles] = useState<File[]>([]);
+  const [photoActionsOpen, setPhotoActionsOpen] = useState(false);
+  const [customSize, setCustomSize] = useState(false);
+  const [draftStatus, setDraftStatus] = useState('');
+  const draftId = useRef<string>();
+  const editorSession = useRef(0);
+  const draftKey = `${clubId}:${userId}`;
   const [existingPaths, setExistingPaths] = useState<string[]>([]);
   const [adult, setAdult] = useState(false);
   const [publicationConfirmed,setPublicationConfirmed] = useState(false);
@@ -92,6 +103,10 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const gallery = useRef<HTMLInputElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const formDialog = useRef<HTMLDialogElement>(null);
+  const editorBody = useRef<HTMLDivElement>(null);
+  const editorClose = useRef<HTMLButtonElement>(null);
+  const editorPhotoButton = useRef<HTMLButtonElement>(null);
+  const editorCategory = useRef<HTMLSelectElement>(null);
   const photoExpiry = useRef(0);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -198,23 +213,68 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
     if (result.error) throw Error('Kontaktdaten konnten nicht gesendet werden.');
     setShare(false); setContact(''); setNotice('Deine Kontaktdaten wurden nur in diesem Chat geteilt.'); await dispatchPush();
   });
-  const openEditor = (item?: Listing) => {
-    setPublicListing(Boolean(item?.is_public)); setPublicationConfirmed(false); setShowTeam(Boolean(item ? item.team_label : teamSharingDefault && defaultTeamLabel));
+  const openEditor = async (item?: Listing) => {
+    const session = ++editorSession.current;
+    const draft = item ? undefined : await accessListingDraft(draftKey, { type: 'read' }).catch(() => undefined);
+    if (!alive.current || session !== editorSession.current) return;
+    draftId.current = draft?.id;
+    setError('');
+    setDraftStatus(draft ? 'Entwurf geöffnet.' : '');
+    setPhotoActionsOpen(false);
+    setCustomSize(false);
+    setPublicListing(Boolean(item?.is_public ?? draft?.publicListing));
+    setPublicationConfirmed(false);
+    setShowTeam(item ? Boolean(item.team_label) : draft?.showTeam ?? Boolean(teamSharingDefault && defaultTeamLabel));
     setEditingRevision(item?.revision ?? 0);
-    setVoluntary(item?.voluntary_donation===true);setDonationTarget(item?.donation_team_id||'');
-    setFundRows((item?.team_fund_split||[]).map(x=>({team_id:x.team_id,value:String(x.amount_cents/100)})));
-    setEditing(item?.id || 'new'); setFiles([]); setAdult(false); setExistingPaths(item?.photo_paths || []);
-    setForm(item ? { title: item.title, category: item.category, size: item.size, condition: item.condition, offer: item.offer, price: String(item.price ?? ''), description: item.description, team_label: item.team_label } : {...emptyForm,team_label:defaultTeamLabel});
-    formDialog.current?.showModal();
+    setVoluntary(item ? item.voluntary_donation === true : draft?.voluntary ?? false);
+    setDonationTarget(item?.donation_team_id ?? draft?.donationTarget ?? '');
+    setFundRows(item ? (item.team_fund_split ?? []).map(x => ({ team_id: x.team_id, value: String(x.amount_cents / 100) })) : draft?.fundRows ?? []);
+    setEditing(item?.id || 'new');
+    setFiles(draft?.files ?? []);
+    setAdult(false);
+    setExistingPaths(item?.photo_paths || []);
+    setForm(item ? { title: item.title, category: item.category, size: item.size, condition: item.condition, offer: item.offer, price: String(item.price ?? ''), description: item.description, team_label: item.team_label } : draft?.form ?? { ...emptyListingForm, team_label: defaultTeamLabel });
+    if (formDialog.current && !formDialog.current.open) {
+      formDialog.current.showModal();
+      editorClose.current?.focus();
+    }
+    if (editorBody.current) editorBody.current.scrollTop = 0;
   };
-  useEffect(()=>{if(access&&!loading&&params.get('mode')==='create'){openEditor();setParams(old=>{const next=new URLSearchParams(old);next.delete('mode');return next;},{replace:true});}},[access,loading,params,setParams]);
-  const closeEditor = () => { formDialog.current?.close(); setEditing(null); setFiles([]); };
+  useEffect(()=>{if(access&&!loading&&params.get('mode')==='create'){void openEditor();setParams(old=>{const next=new URLSearchParams(old);next.delete('mode');return next;},{replace:true});}},[access,loading,params,setParams]);
+  const closeEditor = () => {
+    editorSession.current++;
+    formDialog.current?.close();
+    setEditing(null);
+    setFiles([]);
+  };
+  const saveDraft = () => void act(async () => {
+    const id = crypto.randomUUID();
+    try {
+      await accessListingDraft(draftKey, {
+        type: 'save', draft: { id, form, files, voluntary, donationTarget, fundRows, publicListing, showTeam },
+      });
+      draftId.current = id;
+      setDraftStatus('Entwurf auf diesem Gerät gespeichert.');
+    } catch {
+      setDraftStatus('Entwurf konnte auf diesem Gerät nicht gespeichert werden.');
+    }
+  });
+  const changeEditorCategory = (category: string) => {
+    if (exchangeSizeSystem(category) !== exchangeSizeSystem(form.category)) setCustomSize(false);
+    setForm(previous => ({
+      ...previous, category,
+      size: exchangeSizeSystem(category) === exchangeSizeSystem(previous.category) ? previous.size : '',
+    }));
+  };
   const save = (event: React.FormEvent) => {
     event.preventDefault();
     void act(async () => {
       if (!adult) throw Error('Bitte bestätige die Verwaltung als erwachsene Person.');
       if (!publicationConfirmed) throw Error('Bitte bestätige die Veröffentlichung der genannten Angaben.');
-      if (!existingPaths.length && !files.length) throw Error('Bitte mindestens ein Foto vom Gewand hinzufügen.');
+      if (!existingPaths.length && !files.length) {
+        editorPhotoButton.current?.focus();
+        throw Error('Bitte mindestens ein Foto vom Artikel hinzufügen.');
+      }
       const id = editing === 'new' ? crypto.randomUUID() : editing!;
       const values = { ...form, voluntary_donation:form.offer==='Gratis'&&voluntary,donation_team_id:form.offer==='Gratis'&&voluntary?donationTarget||null:null, is_public: publicListing, team_label: showTeam ? form.team_label : '', title: form.title.trim(), size: form.size.trim(), team_fund_split:form.offer==='Fürs Team'?buildFundSplit(fundRows,form.price):[], price: ['Verkaufen','Fürs Team'].includes(form.offer) ? Number(form.price.replace(',', '.')) : null };
       if (['Verkaufen','Fürs Team'].includes(form.offer) && (!form.price.trim() || !Number.isFinite(values.price) || Number(values.price) < 0 || Number(values.price) > 9999)) throw Error('Bitte einen gültigen Preis eingeben.');
@@ -238,6 +298,9 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
         published = true;
         const removed = existingPaths.length ? (previous?.photo_paths || []).filter(p => !paths.includes(p)) : previous?.photo_paths || [];
         if (removed.length) await supabase.storage.from('exchange-photos').remove(removed);
+        if (editing === 'new' && draftId.current) {
+          await accessListingDraft(draftKey, { type: 'remove', id: draftId.current }).catch(() => undefined);
+        }
         closeEditor(); setNotice('Dein Inserat ist gespeichert.'); await loadRef.current();
       } finally {
         if (!published) {
@@ -251,7 +314,9 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
     if (!incoming) return;
     const added = [...incoming];
     if (files.length + existingPaths.length + added.length > 5) { setError('Bis zu 5 Fotos pro Inserat.'); return; }
+    setError('');
     setFiles(old => [...old, ...added]);
+    setPhotoActionsOpen(false);
   };
   const status = (value: string) => act(async () => {
     if (!detail) return;
@@ -280,6 +345,11 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const shown = selectExchangeItems(scopedItems,view === 'mine' ? 'mine' : 'all',userId,filters,search,sort);
   const filterCount = Object.values(filters).filter(Boolean).length;
   const clearFilters = () => { setCategory(''); setSize(''); setTeam(''); setOffer(''); };
+  const editorSizes = editing && form.category ? exchangeSizeOptions(form.category, items) : [];
+  const showCustomSize = customSize || Boolean(form.size && !editorSizes.includes(form.size));
+  const categorySuggestion = form.category ? '' : suggestedListingCategory(form.title);
+  const editorOffer = form.offer === 'Gratis' && voluntary ? 'Spende' : form.offer;
+  const photoCount = existingPaths.length + files.length;
   const previewFiles = files.map(file => ({ file, key: `${file.name}-${file.lastModified}-${file.size}` }));
   const teamLabels = [...new Set([...(ownTeamLabels || seasons.map(s => marketFullTeamLabel(s.team.name,s.age_group))), ...(form.team_label ? [form.team_label] : [])])];
   return <section className="exchange" aria-label="Vereinsinterner Vereinsmarkt">
@@ -325,23 +395,63 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
       <p className="exchange-privacy"><LockKeyhole size={14} /> Nur für Vereinsmitglieder · Übergabe und Bezahlung direkt vereinbaren.</p>
     </>}
     {filterOpen&&<ExchangeFilterSheet value={filters} items={items} view={view==='mine'?'mine':'all'} userId={userId} search={search} onClose={()=>setFilterOpen(false)} onApply={next=>{setCategory(next.category);setSize(next.size);setTeam(next.team);setOffer(next.offer);setFilterOpen(false);}}/>}
-    <dialog ref={formDialog} className="exchange-dialog" aria-labelledby="exchange-editor-title" onCancel={e => { if (busy) e.preventDefault(); else closeEditor(); }}>
-      <form onSubmit={save} className="exchange-editor-form"><header className="exchange-heading"><h2 id="exchange-editor-title">{editing === 'new' ? 'Inserat erstellen' : 'Inserat bearbeiten'}</h2><button type="button" disabled={busy} onClick={closeEditor} aria-label="Schließen"><X size={21} /></button></header>
-        <div className="exchange-editor-body">
+    <dialog ref={formDialog} className="exchange-dialog exchange-listing-editor" aria-labelledby="exchange-editor-title" onCancel={e => { if (busy) e.preventDefault(); else closeEditor(); }}>
+      <form onSubmit={save} className="exchange-editor-form" onChange={() => setDraftStatus('')}><header className="exchange-heading"><h2 id="exchange-editor-title">{editing === 'new' ? 'Inserat erstellen' : 'Inserat bearbeiten'}</h2><button type="button" disabled={busy} onClick={closeEditor} aria-label="Schließen" ref={editorClose}><X size={21} /></button></header>
+        <div className="exchange-editor-body" ref={editorBody}>
         {error && <p role="alert" className="exchange-alert">{error}</p>}
-        <p className="exchange-editor-intro">Foto hinzufügen, Größe angeben und im Verein weitergeben.</p><p className="exchange-photo-note">Bis zu 5 Fotos · Nur den Artikel fotografieren – keine Kinder, Personen oder persönlichen Dokumente.</p>
-        <div className="exchange-photo-actions"><button type="button" disabled={busy} onClick={() => camera.current?.click()}><Camera size={19} /> Fotografieren</button><button type="button" disabled={busy} onClick={() => gallery.current?.click()}><ImagePlus size={19} /> Galerie</button></div>
+        <div className="exchange-photo-heading"><strong>Fotos</strong><span aria-live="polite">{photoCount} von 5</span></div>
+        {photoCount < 5 && <>
+          <button type="button" className="exchange-photo-toggle" ref={editorPhotoButton} disabled={busy} aria-expanded={photoActionsOpen} aria-controls="exchange-photo-sources" onClick={() => setPhotoActionsOpen(open => !open)}>
+            <ImagePlus size={21} aria-hidden="true" />
+            <span>Fotos hinzufügen<small>Kamera oder Galerie</small></span>
+          </button>
+          <div className="exchange-photo-sources" id="exchange-photo-sources" hidden={!photoActionsOpen}>
+            <button type="button" disabled={busy} onClick={() => camera.current?.click()}><Camera size={18} /> Kamera</button>
+            <button type="button" disabled={busy} onClick={() => gallery.current?.click()}><ImagePlus size={18} /> Galerie</button>
+          </div>
+        </>}
+        <p className="exchange-photo-note">Bitte nur den Artikel fotografieren. Personen und persönliche Dokumente gehören nicht aufs Foto.</p>
         <input hidden type="file" accept="image/*" capture="environment" ref={camera} onChange={e => { addFiles(e.target.files); e.target.value=''; }} /><input hidden type="file" accept="image/*" multiple ref={gallery} onChange={e => { addFiles(e.target.files); e.target.value=''; }} />
         <div className="exchange-upload-list">{existingPaths.map((p,index) => <div key={p}><img src={photos[p]} alt={`Foto ${index+1}`} /><button type="button" disabled={busy} aria-label={`Foto ${index+1} entfernen`} onClick={() => setExistingPaths(old => old.filter(path => path !== p))}><X size={15}/></button></div>)}{previewFiles.map(({file,key},index) => <UploadPreview key={key} file={file} disabled={busy} onRemove={() => setFiles(old => old.filter((_,i) => i !== index))} />)}</div>
-        <fieldset disabled={busy}><label>Bezeichnung<input required minLength={3} maxLength={80} value={form.title} placeholder="z. B. USC Trainingspulli" onChange={e => setForm({...form,title:e.target.value})} /></label>
-        <ExchangeArticleChoices value={form.category} onChange={category=>setForm(previous=>({...previous,category,size:exchangeSizeSystem(category)!==exchangeSizeSystem(previous.category)?'':previous.size}))}/>
-        <ExchangeChoiceGroup label={isExchangeShoe(form.category)?'Schuhgröße':'Größe'} value={form.size} options={exchangeSizeOptions(form.category,items)} compact onChange={size=>setForm(previous=>({...previous,size}))}/>
-        <label>Größe direkt eingeben<input required maxLength={15} value={form.size} placeholder={isExchangeShoe(form.category)?'Andere Schuhgröße, z. B. 35,5':'Andere Größe, z. B. 128/134'} onChange={e=>setForm(previous=>({...previous,size:e.target.value}))}/></label>
-        <ExchangeChoiceGroup label="Zustand" value={form.condition} options={conditions} onChange={condition=>setForm(previous=>({...previous,condition}))}/>
-        {form.offer==='Gratis'&&<DonationFields clubId={clubId} enabled={voluntary} target={donationTarget} onChange={(enabled,target)=>{setVoluntary(enabled);setDonationTarget(target);}}/>}
-        <ExchangeChoiceGroup label="Angebot" value={form.offer} options={['Gratis','Tauschen','Verkaufen','Fürs Team']} onChange={offer=>setForm(previous=>({...previous,offer}))}/>
+        <fieldset disabled={busy}>
+        <label>Titel<input required minLength={3} maxLength={80} value={form.title} placeholder="z. B. USC Trainingspulli" onChange={e => setForm({...form,title:e.target.value})} /></label>
+        <div className="exchange-form-row exchange-listing-details">
+          <div>
+            <label>Kategorie<select ref={editorCategory} required value={form.category} onChange={e => changeEditorCategory(e.target.value)}>
+              <option value="">Bitte wählen</option>
+              {form.category && !EXCHANGE_CATEGORIES.includes(form.category) && <option>{form.category}</option>}
+              <optgroup label="Bekleidung">{EXCHANGE_CLOTHING_CATEGORIES.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}</optgroup>
+              <optgroup label="Schuhe">{['Schuhe', ...EXCHANGE_SHOE_TYPES].map(value => <option key={value}>{value}</option>)}</optgroup>
+              <optgroup label="Zubehör">{['Zubehör', ...EXCHANGE_ACCESSORIES].map(value => <option key={value}>{value}</option>)}</optgroup>
+              <option>Sonstiges</option>
+            </select></label>
+            {categorySuggestion && <button type="button" className="exchange-category-suggestion" onClick={() => { changeEditorCategory(categorySuggestion); setDraftStatus(''); editorCategory.current?.focus(); }}>Vorschlag: {categoryLabel(categorySuggestion)}</button>}
+          </div>
+          <label>{isExchangeShoe(form.category) ? 'Schuhgröße' : 'Größe'}<select required disabled={!form.category} value={showCustomSize ? customSizeValue : form.size} onChange={e => {
+            const value = e.target.value;
+            setCustomSize(value === customSizeValue);
+            setForm(previous => ({ ...previous, size: value === customSizeValue ? '' : value }));
+          }}>
+            <option value="">{form.category ? 'Bitte wählen' : 'Nach Kategorie'}</option>
+            {editorSizes.map(value => <option key={value} value={value}>{isExchangeShoe(form.category) ? `EU ${value}` : value}</option>)}
+            <option value={customSizeValue}>Andere Größe</option>
+          </select></label>
+        </div>
+        {showCustomSize && <label>Andere Größe<input required maxLength={15} value={form.size} placeholder={isExchangeShoe(form.category) ? 'z. B. 35,5' : 'z. B. 128/134'} onChange={e => setForm(previous => ({ ...previous, size: e.target.value }))} /></label>}
+        <label>Abgabeart<select required value={editorOffer} onChange={e => {
+          const value = e.target.value;
+          setVoluntary(value === 'Spende');
+          setForm(previous => ({ ...previous, offer: value === 'Spende' ? 'Gratis' : value }));
+        }}>
+          {Object.entries(offerLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select></label>
+        {editorOffer === 'Spende' && <DonationFields clubId={clubId} target={donationTarget} onChange={setDonationTarget} />}
         {['Verkaufen','Fürs Team'].includes(form.offer) && <label>{form.offer==='Fürs Team'?'Teambeitrag in Euro (fest vereinbart)':'Preis in Euro'}<input required inputMode="decimal" value={form.price} onChange={e => setForm({...form,price:e.target.value})} /></label>}
         {form.offer==='Fürs Team'&&<TeamFundFields clubId={clubId} rows={fundRows} onChange={setFundRows}/>}
+        <label>Zustand<select value={form.condition} onChange={e => setForm(previous => ({ ...previous, condition: e.target.value }))}>
+          {!conditions.includes(form.condition) && <option>{form.condition}</option>}
+          {conditions.map(value => <option key={value}>{value}</option>)}
+        </select></label>
         <div className="exchange-provider-context"><label className="exchange-check"><input type="checkbox" checked={showTeam} onChange={e=>setShowTeam(e.target.checked)}/>Mannschaft anzeigen (optional)</label>{showTeam&&<>{teamLabels.length===1&&ownTeamLabels?<span className="exchange-provider-chip"><Users size={16} aria-hidden/>Anbieter aus der {form.team_label||teamLabels[0]}</span>:<ExchangeChoiceGroup label="Mannschaft als Orientierung" value={form.team_label} options={teamLabels} onChange={team_label=>setForm(previous=>({...previous,team_label}))}/>}<p>Nur zur Orientierung für die Übergabe. Diese Auswahl gilt für dieses Inserat. Für neue private Anfragen gilt deine Einstellung im Profil.</p></>}</div>
         <label>Beschreibung / Tauschwunsch<textarea maxLength={1500} value={form.description} placeholder="Zustand, Tauschwunsch, mögliche Übergabe…" onChange={e => setForm({...form,description:e.target.value})} /></label>
         <label className="exchange-check"><input type="checkbox" required checked={adult} onChange={e => setAdult(e.target.checked)} />Ich verwalte dieses Inserat als erwachsene Person.</label>
@@ -351,7 +461,13 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
         <MarketLegalLinks/>
         <label className="exchange-check exchange-publication-check"><input type="checkbox" required checked={publicationConfirmed} onChange={e=>setPublicationConfirmed(e.target.checked)}/>Ich möchte dieses Inserat mit den genannten Angaben {publicListing?'auch öffentlich ohne Anmeldung':'nur vereinsintern'} veröffentlichen.</label>
         </fieldset></div>
-        <footer className="exchange-editor-footer"><button type="submit" className="exchange-primary exchange-full sz-club-primary" disabled={busy||!adult||!publicationConfirmed}>{busy ? 'Fotos werden hochgeladen…' : editing==='new' ? 'Inserat veröffentlichen' : 'Änderungen speichern'}</button></footer>
+        <footer className="exchange-editor-footer">
+          <p className="exchange-draft-status" role="status">{draftStatus}</p>
+          <div className="exchange-editor-actions">
+            {editing === 'new' && <button type="button" disabled={busy} onClick={saveDraft}>Entwurf speichern</button>}
+            <button type="submit" className="exchange-primary sz-club-primary" disabled={busy}>{busy ? 'Wird gespeichert…' : editing === 'new' ? 'Veröffentlichen' : 'Änderungen speichern'}</button>
+          </div>
+        </footer>
       </form>
     </dialog>
     {closing&&<ListingCompletionDialog key={closing.id} item={closing} userId={userId} onClose={()=>setClosing(null)} onFinished={finishListing}/>}
