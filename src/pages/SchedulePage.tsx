@@ -1838,7 +1838,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
                                     yes={countsForCard.yes}
                                     no={countsForCard.no}
                                     open={countsForCard.open}
-                            injured={'injured' in countsForCard ? Number(countsForCard.injured) : 0}
+                                    injured={countsForCard.injured}
                                     isTraining={et === 'training'}
                                     listColumn
                                     size="hero"
@@ -2117,7 +2117,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
                             yes={countsForCard.yes}
                             no={countsForCard.no}
                             open={countsForCard.open}
-                            injured={'injured' in countsForCard ? Number(countsForCard.injured) : 0}
+                            injured={countsForCard.injured}
                             isTraining={et === 'training'}
                             listColumn
                             size="list"

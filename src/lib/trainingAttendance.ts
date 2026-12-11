@@ -272,7 +272,7 @@ export function trainingScheduleCardCounts(params: {
   startsAtIso?: string | null;
   playerAvailabilityById?: Record<string, PlayerAvailabilityFlags | undefined>;
   nowMs?: number;
-}): { yes: number; no: number; open: number } {
+}): { yes: number; no: number; open: number; injured: number } {
   const byPlayer = params.availabilityByPlayerId ?? {};
   const nowMs = params.nowMs ?? Date.now();
   const statuses = params.rosterPlayerIds.map((playerId) => {
@@ -286,7 +286,8 @@ export function trainingScheduleCardCounts(params: {
   const c = countTrainingAttendanceByStatus(statuses);
   return {
     yes: c.present,
-    no: c.absent + c.sick + c.injured + c.external + (c.otherTeam ?? 0),
+    no: c.absent + c.sick + c.external + (c.otherTeam ?? 0),
     open: 0,
+    injured: c.injured,
   };
 }

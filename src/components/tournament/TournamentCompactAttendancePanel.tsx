@@ -19,6 +19,7 @@ type Props = {
   yesCount: number;
   noCount: number;
   openCount: number;
+  injuredCount: number;
   getAttendanceStatus: (playerId: string) => string | null | undefined;
   getMatchRsvpDisplay: (playerId: string) => string | null | undefined;
   onSetDetailedStatus?: (playerId: string, status: TrainingAttendanceStatus) => void;
@@ -41,6 +42,7 @@ export function TournamentCompactAttendancePanel({
   yesCount,
   noCount,
   openCount,
+  injuredCount,
   getAttendanceStatus,
   getMatchRsvpDisplay,
   onSetAttendance,
@@ -50,10 +52,11 @@ export function TournamentCompactAttendancePanel({
   readOnly = false,
 }: Props) {
   const summary = (
-    <div className="grid w-full grid-cols-3 gap-2">
+    <div className={`grid w-full gap-2 ${injuredCount > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
       <AttendanceStatCard label="Zugesagt" value={yesCount} tone="present" />
       <AttendanceStatCard label="Abgesagt" value={noCount} tone="absent" />
       <AttendanceStatCard label="Offen" value={openCount} tone="open" />
+      {injuredCount > 0 && <AttendanceStatCard label="Verletzt" value={injuredCount} tone="injured" />}
     </div>
   );
 
@@ -78,9 +81,12 @@ export function TournamentCompactAttendancePanel({
   const sorted = sortPlayers(players, getAttendanceStatus);
   const openPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'open');
   const yesPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'yes');
-  const noPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'no');
+  const injuredPlayers = sorted.filter((p) => getMatchRsvpDisplay(p.id) === 'injured');
+  const noPlayers = sorted.filter((p) =>
+    statusBucket(getAttendanceStatus, p.id) === 'no' && getMatchRsvpDisplay(p.id) !== 'injured',
+  );
 
-  const renderGroup = (title: 'OFFEN' | 'ZUGESAGT' | 'ABGESAGT', group: PlayerItem[]) => {
+  const renderGroup = (title: 'OFFEN' | 'ZUGESAGT' | 'ABGESAGT' | 'VERLETZT', group: PlayerItem[]) => {
     return (
       <div className="flex flex-col gap-1.5">
         <p className={`${dsSectionLabelClass()} !text-[11px]`}>{title}</p>
@@ -115,6 +121,7 @@ export function TournamentCompactAttendancePanel({
         {renderGroup('ZUGESAGT', yesPlayers)}
         {renderGroup('OFFEN', openPlayers)}
         {renderGroup('ABGESAGT', noPlayers)}
+        {injuredPlayers.length > 0 && renderGroup('VERLETZT', injuredPlayers)}
       </div>
     </>
   );

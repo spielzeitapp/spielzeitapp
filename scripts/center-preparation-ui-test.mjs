@@ -45,6 +45,10 @@ try {
     await act(async()=>{view=TestRenderer.create(wrap(<MatchPreparationAssistant {...matchProps}/>));});
     assert.equal(view.root.findByProps({role:'progressbar'}).props['aria-valuenow'],2);
     assert.equal(view.root.findAllByType('a')[0].props.href,'/demo/match-preparation?matchId=test');
+    assert(!JSON.stringify(view.toJSON()).includes('verletzt'));
+    await act(async()=>view.update(wrap(<MatchPreparationAssistant {...matchProps} yesCount={1} injuredCount={1}/>)));
+    assert(JSON.stringify(view.toJSON()).includes('1 zugesagt · 0 offen · 1 verletzt'));
+    assert.equal(view.root.findByProps({role:'progressbar'}).props['aria-valuenow'],2);
     globalThis.lineupResult={data:{startingPlayerIds:['a','b','c','d','e','f','g'],squadPlayerIds:['a','b','c','d','e','f','g']},error:null};
     await act(async()=>view.update(wrap(<MatchPreparationAssistant {...matchProps} matchId="complete"/>)));
     assert.equal(view.root.findByProps({role:'progressbar'}).props['aria-valuenow'],3);assert(JSON.stringify(view.toJSON()).includes('Match vorbereitet'));

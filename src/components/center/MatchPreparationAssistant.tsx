@@ -17,13 +17,14 @@ type Props = {
   playerCount: number;
   openCount: number;
   yesCount: number;
+  injuredCount?: number;
   attendanceLoading: boolean;
   onOpenAttendance: () => void;
 };
 
 const initialState = { matchId: null as string | null, loading: true, squad: 0, hasStarters: false, lineupComplete: false, openForKickoff: false, error: null as string | null };
 
-export function MatchPreparationAssistant({ matchId, centerEventId, matchLabel, basePath, playerCount, openCount, yesCount, attendanceLoading, onOpenAttendance }: Props) {
+export function MatchPreparationAssistant({ matchId, centerEventId, matchLabel, basePath, playerCount, openCount, yesCount, injuredCount = 0, attendanceLoading, onOpenAttendance }: Props) {
   const [searchParams] = useSearchParams();
   const [state, setState] = useState(initialState);
   const [choiceOpen, setChoiceOpen] = useState(false);
@@ -80,7 +81,7 @@ export function MatchPreparationAssistant({ matchId, centerEventId, matchLabel, 
         loading={state.loading || attendanceLoading}
         error={state.error}
         steps={[
-          { id: 'availability', title: 'Verfügbarkeit klären', detail: `${yesCount} zugesagt · ${openCount} offen`, done: !attendanceLoading && playerCount > 0 && openCount === 0, onClick: onOpenAttendance },
+          { id: 'availability', title: 'Verfügbarkeit klären', detail: `${yesCount} zugesagt · ${openCount} offen${injuredCount > 0 ? ` · ${injuredCount} verletzt` : ''}`, done: !attendanceLoading && playerCount > 0 && openCount === 0, onClick: onOpenAttendance },
           { id: 'squad', title: 'Kader wählen', detail: state.squad ? `${state.squad} Spieler ausgewählt` : 'Spieler für das Match auswählen', done: state.squad > 0, disabled: !matchId, to: squadPath },
           ...(showLineup ? [{
             id: 'lineup',
