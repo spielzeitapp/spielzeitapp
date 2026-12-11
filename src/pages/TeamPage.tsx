@@ -216,7 +216,7 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
     setSearchParams({ teamSeason: id });
     setShowSeasonArchive(false);
   };
-  const role = isDemo ? "trainer" : sessionRole;
+  const role = demo?.role ?? sessionRole;
   const tsLoading = isDemo ? false : tsLoadingRaw;
   const tsError = isDemo ? null : tsErrorRaw;
   const teamLabel = isDemo
@@ -248,7 +248,7 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
   const isFan = !isDemo && roleNormalized === "fan";
   /** Demo: Kader ansehen wie Trainer, aber keine Roster-Writes. */
   const canManagePlayers = !isDemo && !isReadOnlyView && canManageRoster(roleNormalized) && !isHistoryReadOnly;
-  const canViewTrainingKaiser = isDemo || canManageMatches(roleNormalized);
+  const canViewTrainingKaiser = canManageMatches(roleNormalized);
   const tabsReady = isDemo || (!sessionLoading && !tsLoading);
 
   const [comparisonMatch, setComparisonMatch] = useState<SeasonMatchCardData | null>(null);
@@ -889,9 +889,9 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
     viewOnlyPlayer: false,
   });
   const ownPlayerIds = useMemo(() => {
-    if (isDemo) return new Set(["p08"]);
+    if (demo) return new Set([demo.selfPlayerId]);
     return new Set(myAttendancePlayerIds);
-  }, [isDemo, myAttendancePlayerIds]);
+  }, [demo, myAttendancePlayerIds]);
   const showcasePlayers = useMemo(() => {
     const prioritizeOwnPlayers = isDemo || roleNormalized === "parent" || roleNormalized === "player";
     if (!prioritizeOwnPlayers) return sortedPlayers;

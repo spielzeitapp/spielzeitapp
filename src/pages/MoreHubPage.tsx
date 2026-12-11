@@ -129,8 +129,8 @@ export const MoreHubPage: React.FC = () => {
     memberships,
     user,
   } = useSession();
-  const effectiveRole = isDemo ? 'trainer' : sessionEffectiveRole;
-  const backendRole = isDemo ? 'trainer' : sessionBackendRole;
+  const effectiveRole = demo?.role ?? sessionEffectiveRole;
+  const backendRole = demo?.role ?? sessionBackendRole;
   /** Alle Rollen mit >1 Saison: Archiv/Historie muss erreichbar bleiben (nicht nur Trainer). */
   const canSwitchTeam =
     !isDemo && (teamSeasons?.length ?? 0) > 1 && normalizeRole(effectiveRole) !== 'parent';
@@ -492,7 +492,7 @@ export const MoreHubPage: React.FC = () => {
           </HubRowLink>
         ) : null}
 
-        {(effectiveRole === 'parent' ||
+        {!isDemo && (effectiveRole === 'parent' ||
           normalizeRole(effectiveRole) === 'parent' ||
           normalizeRole(sessionEffectiveRole) === 'parent') && (
           <HubRowLink
