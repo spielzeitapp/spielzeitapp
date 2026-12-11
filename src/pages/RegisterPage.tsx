@@ -4,6 +4,7 @@ import { MarketAuthBrand } from '../features/club/MarketAuthBrand';
 import { MarketLegalLinks } from '../features/club/MarketLegalLinks';
 import { uscAuthTarget, uscAuthPath } from '../features/club/uscAuth';
 import { UscAuthBrand, UscAuthFooter } from '../features/club/UscAuthBrand';
+import { NsgAuthBrand, withNsgAuthBrand } from '../features/club/NsgAuthBrand';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Eye, EyeOff, MailCheck, RefreshCw } from 'lucide-react';
@@ -110,6 +111,8 @@ export const RegisterPage: React.FC = () => {
   const clubReturnTo=uscAuthTarget(location.pathname,location.search);
   const market=marketAuthContext(location.search);
   const [searchParams] = useSearchParams();
+  const nsgBrand = !market && !clubReturnTo && searchParams.get('brand') === 'nsg';
+  const pageTheme = market ? 'market-auth-page' : clubReturnTo ? 'usc-auth-page' : nsgBrand ? 'auth-login-page' : '';
   const { user, session, loading: authLoading } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -403,11 +406,11 @@ export const RegisterPage: React.FC = () => {
 
   if (needsEmailConfirmation) {
     return (
-      <div className={`${AUTH_PAGE_SHELL_CLASS} ${market ? 'market-auth-page' : clubReturnTo ? 'usc-auth-page' : ''}`}>
+      <div className={`${AUTH_PAGE_SHELL_CLASS} ${pageTheme}`}>
         <div className={`mx-auto w-full max-w-md shrink-0 overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(155deg,rgba(30,30,33,0.98),rgba(8,8,10,0.98))] shadow-[0_24px_70px_rgba(0,0,0,0.5)] ${market ? 'market-auth-card market-auth-confirmation' : ''}`}>
           <div className={`h-1 bg-gradient-to-r from-red-800 via-red-500 to-red-800 ${clubReturnTo ? 'usc-auth-accent' : ''}`} aria-hidden />
           <div className="px-5 py-6 sm:px-7 sm:py-8">
-            {market ? <MarketAuthBrand back={market.back}/> : clubReturnTo ? <UscAuthBrand/> : null}
+            {market ? <MarketAuthBrand back={market.back}/> : clubReturnTo ? <UscAuthBrand/> : nsgBrand ? <NsgAuthBrand /> : null}
             <div className="usc-confirm-icon grid h-14 w-14 place-items-center rounded-2xl border border-red-400/20 bg-red-500/10 text-red-300 shadow-[0_0_28px_rgba(220,38,38,0.16)]">
               <MailCheck className="h-7 w-7" aria-hidden />
             </div>
@@ -482,8 +485,8 @@ export const RegisterPage: React.FC = () => {
             <Link
               to={
                 clubReturnTo ? uscAuthPath('anmelden',clubReturnTo) : market ? marketAuthPath('login',location.search) : nextSafe
-                  ? `/login?${buildParentInviteAuthQuery({ next: nextSafe, email })}`
-                  : '/login'
+                  ? withNsgAuthBrand(`/login?${buildParentInviteAuthQuery({ next: nextSafe, email })}`, nsgBrand)
+                  : withNsgAuthBrand('/login', nsgBrand)
               }
               className="font-semibold text-white/65 hover:text-white hover:underline"
             >
@@ -500,31 +503,31 @@ export const RegisterPage: React.FC = () => {
 
   if (authLoading) {
     return (
-      <div className={`${AUTH_PAGE_SHELL_CLASS} ${market ? 'market-auth-page' : clubReturnTo ? 'usc-auth-page' : ''}`}>
+      <div className={`${AUTH_PAGE_SHELL_CLASS} ${pageTheme}`}>
         <p className="text-sm text-white/60">Laden…</p>
       </div>
     );
   }
 
   return (
-    <div className={`${AUTH_PAGE_SHELL_CLASS} ${market ? 'market-auth-page' : clubReturnTo ? 'usc-auth-page' : ''}`}>
-      <div className={`${AUTH_PAGE_CARD_CLASS} ${market ? 'market-auth-card' : clubReturnTo ? 'usc-auth-card' : ''}`}>
-        {market ? <MarketAuthBrand back={market.back}/> : clubReturnTo ? <UscAuthBrand/> : null}
+    <div className={`${AUTH_PAGE_SHELL_CLASS} ${pageTheme}`}>
+      <div className={`${AUTH_PAGE_CARD_CLASS} ${market ? 'market-auth-card' : clubReturnTo ? 'usc-auth-card' : nsgBrand ? 'border-red-500/30 bg-[#141215]' : ''}`}>
+        {market ? <MarketAuthBrand back={market.back}/> : clubReturnTo ? <UscAuthBrand/> : nsgBrand ? <NsgAuthBrand /> : null}
         <h1 className="text-xl font-semibold text-white">
-          {existingAccount ? 'Du hast bereits ein Konto' : market ? 'Für den Vereinsmarkt registrieren' : hasInviteSession ? 'Konto vervollständigen' : clubReturnTo ? 'Für USC Rohrbach registrieren' : 'Registrieren'}
+          {existingAccount ? 'Du hast bereits ein Konto' : market ? 'Für den Vereinsmarkt registrieren' : hasInviteSession ? 'Konto vervollständigen' : nsgBrand ? 'Konto für die NSG-App anlegen' : clubReturnTo ? 'Für USC Rohrbach registrieren' : 'Registrieren'}
         </h1>
         <p className="mt-1 text-sm text-white/60">
-          {existingAccount ? 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Du kannst dich damit auch beim Vereinsmarkt anmelden. Tippe auf „Zur Anmeldung“ und verwende dein bisheriges Passwort. Weißt du es nicht mehr? Wähle „Passwort vergessen“. Eine neue Registrierung ist nicht nötig.' : market ? 'Ein Konto für Vereinsmarkt und SpielzeitApp. Bestätige deine E-Mail und wähle anschließend die Teams deiner Kinder. Bei mehreren Kindern in verschiedenen U-Teams kannst du alle passenden Teams auswählen – ein Elternkonto reicht. Kindernamen und eine Trainerfreigabe sind dafür nicht nötig.' : isParentInviteFlow
+          {existingAccount ? nsgBrand ? 'Für diese E-Mail-Adresse gibt es bereits ein SpielzeitApp-Konto. Melde dich mit deinen bestehenden Zugangsdaten an.' : 'Für diese E-Mail-Adresse gibt es bereits ein Konto. Du kannst dich damit auch beim Vereinsmarkt anmelden. Tippe auf „Zur Anmeldung“ und verwende dein bisheriges Passwort. Weißt du es nicht mehr? Wähle „Passwort vergessen“. Eine neue Registrierung ist nicht nötig.' : market ? 'Ein Konto für Vereinsmarkt und SpielzeitApp. Bestätige deine E-Mail und wähle anschließend die Teams deiner Kinder. Bei mehreren Kindern in verschiedenen U-Teams kannst du alle passenden Teams auswählen – ein Elternkonto reicht. Kindernamen und eine Trainerfreigabe sind dafür nicht nötig.' : isParentInviteFlow
             ? hasInviteSession
               ? 'Name und Passwort setzen. Danach geht es direkt zur Einladung — ohne Rollen- oder Mannschaftswahl.'
               : 'Konto mit der eingeladenen E-Mail anlegen. Nach der Bestätigung kannst du die Einladung annehmen — ohne Vereins- oder Kindauswahl.'
-            : clubReturnTo ? 'Ein Konto für deine Vereinsapp. Bereits bei SpielzeitApp registriert? Verwende deine bestehenden Zugangsdaten.' : 'Konto anlegen – danach kannst du Rolle, Team und Kind verknüpfen.'}
+            : clubReturnTo ? 'Ein Konto für deine Vereinsapp. Bereits bei SpielzeitApp registriert? Verwende deine bestehenden Zugangsdaten.' : nsgBrand ? 'Bestätige deine E-Mail-Adresse und richte danach deinen Zugang zur Mannschaft ein.' : 'Konto anlegen – danach kannst du Rolle, Team und Kind verknüpfen.'}
         </p>
 
         {existingAccount ? (
           <div className="mt-6 space-y-4" role="status">
             <p className="break-all rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-white">{email.trim().toLowerCase()}</p>
-            <Link className="market-auth-action" to={market ? marketAuthPath('login', location.search) : clubReturnTo ? uscAuthPath('anmelden', clubReturnTo) : `/login?${buildParentInviteAuthQuery({ next: nextSafe || '', email })}`}>Zur Anmeldung</Link>
+            <Link className="market-auth-action" to={market ? marketAuthPath('login', location.search) : clubReturnTo ? uscAuthPath('anmelden', clubReturnTo) : withNsgAuthBrand(`/login?${buildParentInviteAuthQuery({ next: nextSafe || '', email })}`, nsgBrand)}>Zur Anmeldung</Link>
             <Link className="market-auth-action" to={market ? marketAuthPath('forgot-password', location.search) : clubReturnTo ? uscAuthPath('passwort-vergessen', clubReturnTo) : '/forgot-password'}>Passwort vergessen</Link>
             <button type="button" className="min-h-12 w-full text-sm text-white/80 underline" onClick={() => { setExistingAccount(false); setPassword(''); setConfirmPassword(''); }}>Andere E-Mail-Adresse verwenden</button>
           </div>
@@ -691,11 +694,11 @@ export const RegisterPage: React.FC = () => {
           <Link
             to={
               clubReturnTo ? uscAuthPath('anmelden',clubReturnTo) : market ? marketAuthPath('login',location.search) : nextSafe || pendingInvitePath
-                ? `/login?${buildParentInviteAuthQuery({
+                ? withNsgAuthBrand(`/login?${buildParentInviteAuthQuery({
                     next: nextSafe || pendingInvitePath || '',
                     email,
-                  })}`
-                : '/login'
+                  })}`, nsgBrand)
+                : withNsgAuthBrand('/login', nsgBrand)
             }
             className="text-white/80 hover:text-white hover:underline"
           >

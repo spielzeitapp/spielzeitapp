@@ -41,6 +41,7 @@ import { isPlayerQrAccessEnabled } from '../lib/playerAccessFeature';
 import { setRememberMePreference, supabase } from '../lib/supabaseClient';
 import { useAuth } from '../auth/AuthProvider';
 import '../styles/auth-login.css';
+import { NsgAuthBrand, withNsgAuthBrand } from '../features/club/NsgAuthBrand';
 import { SpielzeitAppBrand } from '../components/branding/SpielzeitAppBrand';
 
 const AUTH_PAGE_SHELL_CLASS =
@@ -116,6 +117,7 @@ export const LoginPage: React.FC = () => {
     : null;
   const clubReturnTo = uscAuthTarget(location.pathname,location.search);
   const isUscLogin = Boolean(clubReturnTo);
+  const nsgBrand = !market && !isUscLogin && location.pathname === '/login' && searchParams.get('brand') === 'nsg';
   const nextRaw = market?.next ?? clubReturnTo ?? searchParams.get('next') ?? '';
   const nextFromQuery = isSafeAuthRedirectPath(nextRaw) ? nextRaw : null;
   const orphanT = searchParams.get('t');
@@ -323,7 +325,7 @@ export const LoginPage: React.FC = () => {
         <div className={`pointer-events-none absolute -right-20 -top-24 h-52 w-52 rounded-full bg-red-600/10 blur-3xl ${isUscLogin ? 'usc-auth-glow' : ''}`} />
 
         <header className="relative">
-          {market ? <MarketAuthBrand back={market.back} manager={market.manager}/> : isUscLogin ? <UscAuthBrand/> : isManagerLogin ? (
+          {market ? <MarketAuthBrand back={market.back} manager={market.manager}/> : isUscLogin ? <UscAuthBrand/> : nsgBrand ? <NsgAuthBrand /> : isManagerLogin ? (
             <div className="flex items-center gap-3" aria-label="Spielzeit Manager">
               <img src="/manager-icon-192.png" alt="" className="h-[4.25rem] w-[4.25rem] rounded-2xl" />
               <span className="text-xl font-black tracking-tight text-white">Spielzeit <span className="text-red-500">Manager</span></span>
@@ -511,8 +513,8 @@ export const LoginPage: React.FC = () => {
               <Link
                 to={
                   market ? marketAuthPath('register',location.search) : isUscLogin ? uscAuthPath('registrieren',clubReturnTo!) : nextSafe
-                    ? `/register?${buildParentInviteAuthQuery({ next: nextSafe, email })}`
-                    : '/register'
+                    ? withNsgAuthBrand(`/register?${buildParentInviteAuthQuery({ next: nextSafe, email })}`, nsgBrand)
+                    : withNsgAuthBrand('/register', nsgBrand)
                 }
                 className="rounded font-bold text-white hover:text-red-200 hover:underline focus:outline-none focus:ring-2 focus:ring-red-500/50"
               >
