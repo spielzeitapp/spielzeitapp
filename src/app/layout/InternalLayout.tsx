@@ -361,7 +361,7 @@ export const InternalLayout: React.FC = () => {
                 ) : (
                   <>
                     {!isDemo && !onExemptPath && selectedTeamSeasonId && <SeasonLifecycleAssistant seasonId={selectedTeamSeasonId}/>}
-                    <Outlet />
+                    <Outlet key={demo?.role} />
                   </>
                 )}
               </div>

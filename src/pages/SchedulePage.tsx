@@ -386,7 +386,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
   const location = useLocation();
   const { pathname } = location;
   const forcePublicView = isPublicSchedulePath(pathname, managerSimpleMode);
-  const backendRole = isDemo ? 'trainer' : normalizeRole(roleFromHook);
+  const backendRole = demo?.role ?? normalizeRole(roleFromHook);
   const uiRoleRaw = forcePublicView ? null : (backendRole ?? null);
   const normalizedUiRole = normalizeRole(uiRoleRaw);
   const uiRole = normalizedUiRole === 'fan' ? null : normalizedUiRole;

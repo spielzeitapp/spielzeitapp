@@ -639,11 +639,9 @@ export const EventDetailPage: React.FC = () => {
   const eventMembershipRole = normalizeRole(
     memberships.find((membership) => membership.team_season_id === event?.team_season_id)?.role ?? null,
   );
-  const effectiveRole = isDemo
-    ? 'trainer'
-    : String(backendRole ?? '').trim().toLowerCase() === 'admin'
-      ? 'admin'
-      : eventMembershipRole;
+  const effectiveRole = demo?.role ?? (
+    String(backendRole ?? '').trim().toLowerCase() === 'admin' ? 'admin' : eventMembershipRole
+  );
   const canShowSelfRsvp = isDemo
     ? true
     : (effectiveRole === 'player' || effectiveRole === 'parent') && !isViewOnlyPlayer;
@@ -652,7 +650,7 @@ export const EventDetailPage: React.FC = () => {
   /** Soft-Lock: Archiv-Saison → keine Trainer-Writes (Edit/Delete/Kader/Live-Prep). */
   const [seasonWritable, setSeasonWritable] = useState(true);
   /** Trainer/Chef/Co/Admin: Lesen (auch Archiv). */
-  const canTrainerViewEvent = isDemo || canManageMatches(effectiveRole);
+  const canTrainerViewEvent = canManageMatches(effectiveRole);
   /** Trainer-Writes nur in beschreibbarer Saison. */
   const canTrainerManageEvent = canTrainerViewEvent && seasonWritable;
   /** Match-/Karten-Teamname: immer Club-Identität, nie U11/U12/Saison. */

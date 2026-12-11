@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
-import { DemoProvider } from './DemoContext';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { DemoProvider, useDemo } from './DemoContext';
 
 /**
  * Nur DemoProvider + Outlet.
@@ -9,7 +9,7 @@ import { DemoProvider } from './DemoContext';
 export function DemoLayout(): React.ReactElement {
   const { pathname } = useLocation();
   useEffect(() => {
-    document.title = pathname === '/demo/desktop' ? 'Trainer-Desktopdemo · SpielzeitApp' : 'SpielzeitApp Trainer-Demo';
+    document.title = pathname === '/demo/desktop' ? 'Trainer-Desktopdemo · SpielzeitApp' : 'SpielzeitApp Demo';
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) {
       meta = document.createElement('meta');
@@ -37,4 +37,19 @@ export function DemoLayout(): React.ReactElement {
       <Outlet />
     </DemoProvider>
   );
+}
+
+export function DemoParentEntry(): null {
+  const { setRole } = useDemo();
+  const navigate = useNavigate();
+  useEffect(() => {
+    setRole('parent');
+    navigate('/demo/home', { replace: true });
+  }, [setRole, navigate]);
+  return null;
+}
+
+export function DemoTrainerOnly({ children }: { children?: React.ReactNode }): React.ReactElement {
+  const { role } = useDemo();
+  return role === 'trainer' ? <>{children ?? <Outlet />}</> : <Navigate to="/demo/home" replace />;
 }

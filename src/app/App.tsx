@@ -92,7 +92,7 @@ import { RolesAdminPage } from '../pages/RolesAdminPage';
 import { JoinRequestsAdminPage } from '../pages/JoinRequestsAdminPage';
 import { PlayerAccessRedeemPage } from '../pages/PlayerAccessRedeemPage';
 import { PublicTeamTournamentPage } from '../pages/public/PublicTeamTournamentPage';
-import { DemoLayout } from '../demo/DemoLayout';
+import { DemoLayout, DemoParentEntry, DemoTrainerOnly } from '../demo/DemoLayout';
 import { DemoDesktopTrainerPage } from '../demo/pages/DemoDesktopTrainerPage';
 import { DemoTrainingPlanPage } from '../demo/pages/DemoTrainingPlanPage';
 import { DemoTeamSchedulePage } from '../demo/pages/DemoTeamSchedulePage';
@@ -256,8 +256,9 @@ function InternalRoutes(): React.ReactElement {
       <Route path="app.html" element={<Navigate to="/app" replace />} />
       {/* Öffentliche Trainer-Demo – gemeinsamer Einstieg + produktives Layout, kein Login */}
       <Route path="demo" element={<DemoLayout />}>
-        <Route path="desktop" element={<DemoDesktopTrainerPage />} />
         <Route index element={<Navigate to="intro/splash" replace />} />
+        <Route path="desktop" element={<DemoTrainerOnly><DemoDesktopTrainerPage /></DemoTrainerOnly>} />
+        <Route path="eltern" element={<DemoParentEntry />} />
         <Route path="intro/splash" element={<SplashScreen />} />
         <Route path="intro/welcome" element={<WelcomeScreen />} />
         <Route element={<InternalLayout />}>
@@ -273,13 +274,15 @@ function InternalRoutes(): React.ReactElement {
           <Route path="players/:playerId" element={<DemoPlayerProfileRedirect />} />
           <Route path="spielplan" element={<DemoTeamSchedulePage />} />
           <Route path="tabelle" element={<DemoU13TablePage />} />
-          <Route path="training" element={<DemoTrainingRedirect />} />
-          <Route path="trainingsplanung" element={<DemoTrainingPlanPage />} />
-          <Route path="match" element={<DemoMatchRedirect />} />
-          <Route path="match-preparation" element={<MatchPreparationPage />} />
-          <Route path="match-lineup" element={<MatchLineupPage />} />
-          <Route path="event" element={<DemoEventPage />} />
-          <Route path="turnier" element={<DemoTournamentPage />} />
+          <Route element={<DemoTrainerOnly />}>
+            <Route path="training" element={<DemoTrainingRedirect />} />
+            <Route path="trainingsplanung" element={<DemoTrainingPlanPage />} />
+            <Route path="match" element={<DemoMatchRedirect />} />
+            <Route path="match-preparation" element={<MatchPreparationPage />} />
+            <Route path="match-lineup" element={<MatchLineupPage />} />
+            <Route path="event" element={<DemoEventPage />} />
+            <Route path="turnier" element={<DemoTournamentPage />} />
+          </Route>
           <Route path="live" element={<LivePage />} />
           <Route path="tour/*" element={<Navigate to="/demo/home" replace />} />
           <Route path="mehr" element={<MoreLayout />}>
@@ -479,8 +482,9 @@ function PublicRoutes(): React.ReactElement {
       <Route path="app/usc-rohrbach" element={<React.Suspense fallback={<p className="p-6 text-white/70">USC-App wird geladen…</p>}><UscClubApp /></React.Suspense>} />
       <Route path="app.html" element={<Navigate to="/" replace />} />
       <Route path="demo" element={<DemoLayout />}>
-        <Route path="desktop" element={<DemoDesktopTrainerPage />} />
         <Route index element={<Navigate to="intro/splash" replace />} />
+        <Route path="desktop" element={<DemoTrainerOnly><DemoDesktopTrainerPage /></DemoTrainerOnly>} />
+        <Route path="eltern" element={<DemoParentEntry />} />
         <Route path="intro/splash" element={<SplashScreen />} />
         <Route path="intro/welcome" element={<WelcomeScreen />} />
         <Route element={<InternalLayout />}>
@@ -495,13 +499,15 @@ function PublicRoutes(): React.ReactElement {
           <Route path="players/:playerId" element={<DemoPlayerProfileRedirect />} />
           <Route path="spielplan" element={<DemoTeamSchedulePage />} />
           <Route path="tabelle" element={<DemoU13TablePage />} />
-          <Route path="training" element={<DemoTrainingRedirect />} />
-          <Route path="trainingsplanung" element={<DemoTrainingPlanPage />} />
-          <Route path="match" element={<DemoMatchRedirect />} />
-          <Route path="match-preparation" element={<MatchPreparationPage />} />
-          <Route path="match-lineup" element={<MatchLineupPage />} />
-          <Route path="event" element={<DemoEventPage />} />
-          <Route path="turnier" element={<DemoTournamentPage />} />
+          <Route element={<DemoTrainerOnly />}>
+            <Route path="training" element={<DemoTrainingRedirect />} />
+            <Route path="trainingsplanung" element={<DemoTrainingPlanPage />} />
+            <Route path="match" element={<DemoMatchRedirect />} />
+            <Route path="match-preparation" element={<MatchPreparationPage />} />
+            <Route path="match-lineup" element={<MatchLineupPage />} />
+            <Route path="event" element={<DemoEventPage />} />
+            <Route path="turnier" element={<DemoTournamentPage />} />
+          </Route>
           <Route path="live" element={<LivePage />} />
           <Route path="tour/*" element={<Navigate to="/demo/home" replace />} />
           <Route path="mehr" element={<MoreLayout />}>

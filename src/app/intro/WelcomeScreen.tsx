@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronRight, Trophy } from 'lucide-react';
+import { ChevronRight, Trophy, Users } from 'lucide-react';
 import { useAppHasLiveMatch } from '../../hooks/useAppHasLiveMatch';
 import { markIntroFlowCompleted } from './introFlowSession';
 import {
@@ -11,6 +11,7 @@ import { isStandaloneDisplayMode } from '../../lib/pwaDisplayMode';
 import spielzeitappIcon from '../../assets/branding/spielzeitapp-icon.png';
 import { SpielzeitAppBrand } from '../../components/branding/SpielzeitAppBrand';
 import { HomeScreenGuide } from '../../components/HomeScreenGuide';
+import { useDemoMode } from '../../demo/DemoContext';
 
 const WELCOME_HERO_PATH = `${import.meta.env.BASE_URL || '/'}intro/welcome-clean-numbers.jpg`;
 
@@ -64,6 +65,7 @@ export const WelcomeScreen: React.FC<{ previewOnly?: boolean }> = ({ previewOnly
   const heroFilterId = `welcome-club-${React.useId().replace(/:/g, "")}`;
   const navigate = useNavigate();
   const location = useLocation();
+  const demo = useDemoMode();
   const isDemoWelcome =
     location.pathname.startsWith('/demo') || location.pathname === ROUTE_DEMO_WELCOME;
   const iconBase = appIconBase();
@@ -75,6 +77,7 @@ export const WelcomeScreen: React.FC<{ previewOnly?: boolean }> = ({ previewOnly
   const goHome = () => {
     if (previewOnly) { navigate(ROUTE_APP_HOME); return; }
     if (isDemoWelcome) {
+      demo?.setRole('trainer');
       navigate(ROUTE_DEMO_HOME, { replace: true });
       return;
     }
@@ -384,10 +387,10 @@ export const WelcomeScreen: React.FC<{ previewOnly?: boolean }> = ({ previewOnly
                 </span>
                 <span className="relative z-10 min-w-0 flex-1">
                   <span className="block text-[16px] font-bold leading-tight text-white sm:text-[17px]">
-                    Zur App
+                    {isDemoWelcome ? 'Traineransicht' : 'Zur App'}
                   </span>
                   <span className="mt-0.5 block text-[12px] font-medium leading-snug text-white/58 sm:text-[13px]">
-                    Alle Teams. Alle Funktionen.
+                    {isDemoWelcome ? 'Mannschaft planen und Spiele betreuen' : 'Alle Teams. Alle Funktionen.'}
                   </span>
                 </span>
                 <ChevronRight
@@ -396,6 +399,23 @@ export const WelcomeScreen: React.FC<{ previewOnly?: boolean }> = ({ previewOnly
                   aria-hidden
                 />
               </PremiumIntroButton>
+
+              {isDemoWelcome ? (
+                <PremiumIntroButton onClick={() => navigate('/demo/eltern', { replace: true })}>
+                  <span className="welcome-intro-icon-shell relative z-10">
+                    <Users className="h-8 w-8 text-red-200" aria-hidden />
+                  </span>
+                  <span className="relative z-10 min-w-0 flex-1">
+                    <span className="block text-[16px] font-bold leading-tight text-white sm:text-[17px]">
+                      Elternansicht
+                    </span>
+                    <span className="mt-0.5 block text-[12px] font-medium leading-snug text-white/58 sm:text-[13px]">
+                      Termine, Zu- und Absagen, Liveticker
+                    </span>
+                  </span>
+                  <ChevronRight className="relative z-10 h-5 w-5 shrink-0 text-white/55" strokeWidth={2.6} aria-hidden />
+                </PremiumIntroButton>
+              ) : null}
 
               <PremiumIntroButton pulseGlow={hasLiveMatch} liveActive={hasLiveMatch} onClick={goLive}>
                 <span className="relative z-10 flex shrink-0 items-center gap-2.5">

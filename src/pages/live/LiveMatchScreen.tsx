@@ -1008,11 +1008,11 @@ export const LiveMatchScreen: React.FC = () => {
   const matchMembershipRole = normalizeRole(
     memberships.find((membership) => membership.team_season_id === matchRow?.team_season_id)?.role ?? null,
   );
-  const canControlLiveMatch =
-    isDemo ||
+  const canControlLiveMatch = demo ? demo.role === 'trainer' : (
     (!matchMembershipRole && String(backendRole ?? '').trim().toLowerCase() === 'admin') ||
     matchMembershipRole === 'trainer' ||
-    matchMembershipRole === 'admin';
+    matchMembershipRole === 'admin'
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -5943,7 +5943,7 @@ export const LiveMatchScreen: React.FC = () => {
                     : LINEUP_CONTENT_SCROLL_BOTTOM_PAD,
               }}
             >
-              {isDemo && <DemoFormationPreview sevenFormation={pitchFormationId}
+              {demo?.role === 'trainer' && <DemoFormationPreview sevenFormation={pitchFormationId}
                 showActions={canControlLiveMatch && lineupPanelView === 'live' && !matchIsFinished}
                 sevenPositionMode={lineupPositionMode}
                 onSevenFormation={() => { setLineupPositionMode(false); setFormationSheetOpen(true); }}
