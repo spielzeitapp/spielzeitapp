@@ -144,6 +144,47 @@ assert.equal(globalThis.hallRow.day.games[0].participation[0].stints.at(-1).seco
 assert(globalThis.hallRow.day.games[0].participation[0].stints.at(-1).on.includes(ids[2]));
 
 await act(async()=>view.unmount());
+globalThis.hallRow=null;
+clock=Date.parse(props.startsAt);
+const duelProps={...props,eventId:'duel-round',defaultMinutes:30,players:props.players.slice(0,5),availableIds:ids.slice(0,5)};
+await act(async()=>{view=TestRenderer.create(<HallTrainingPlanner {...duelProps}/>);});
+await act(async()=>view.root.findByProps({'aria-label':'Spielform'}).props.onChange({target:{value:'1'}}));
+assert.equal(view.root.findByProps({'aria-label':'Minuten pro Duell'}).props.value,2);
+assert(JSON.stringify(view.toJSON()).includes('10'));
+await click('Spielplan erstellen & speichern');
+assert.equal(globalThis.hallRow.day.games.length,10);
+assert.equal(globalThis.hallRow.day.seconds,120);
+const firstDuel=globalThis.hallRow.day.games[0];
+await click('Spiel starten');
+await click('+ Tor '+globalThis.hallRow.day.teams[firstDuel.home].name);
+assert.equal(globalThis.hallRow.day.games[0].goals.length,1);
+for (let index=0; index<10; index++) {
+ if (index>0) await click('Spiel starten');
+ clock+=120000;
+ await act(async()=>globalThis.hallTick());
+ await click('Spiel beenden');
+}
+await click('Tabelle');
+assert(JSON.stringify(view.toJSON()).includes('Sieg '));
+const finishedRound=structuredClone(globalThis.hallRow.day);
+await act(async()=>view.root.findByProps({'aria-label':'Minuten für 3 gegen 3'}).props.onChange({target:{value:'9'}}));
+await click('3 gegen 3 hinzufügen');
+assert.equal(globalThis.hallRow.day.seconds,540);
+assert.deepEqual(globalThis.hallRow.day.previousDuelRound,finishedRound);
+await click('Spieler hinzufügen');
+await click('Probetraining / Gast');
+await act(async()=>view.root.findAllByType('input').find(i=>i.props.maxLength===80).props.onChange({target:{value:'Trainer'}}));
+await click('Gast hinzufügen');
+await click('Verteilen');
+await click('Mannschaften speichern');
+assert.deepEqual(globalThis.hallRow.day.teams.map(team=>team.playerIds.length),[3,3]);
+await click('1 gegen 1');
+assert(JSON.stringify(view.toJSON()).includes('Interne Trainingstabelle'));
+assert.equal(view.root.findAllByProps({'aria-label':'Ergebnis von Spiel 1 korrigieren'}).length,0);
+await click('3 gegen 3');
+await click('Spiel starten');
+assert.equal(globalThis.hallRow.day.games[0].status,'running');
+await act(async()=>view.unmount());
 console.log('PASS: scorer selection, cancellation, original goal time, edit without score changes, scorer persistence, generate, assign, save green status, start, goals, undo, pause/resume, reload, finish, standings, next match, stale-save handling, read-only controls.');
 `},bundle:true,platform:'node',format:'esm',packages:'external',loader:{'.css':'empty'},outfile:out,plugins:[{name:'controlled-services',setup(b){b.onResolve({filter:/\/(Modal|DemoContext|hallTrainingStore)$/},a=>({path:a.path.split('/').pop(),namespace:'stub'}));b.onLoad({filter:/.*/,namespace:'stub'},a=>({loader:'tsx',resolveDir:process.cwd(),contents:a.path==='Modal'?`import React from 'react';export const Modal=p=>p.open?<div role="dialog">{p.children}{p.footer}</div>:null;`:a.path==='DemoContext'?`export const useDemoMode=()=>null;`:`export const searchHallClubPlayers=async()=>[{id:'club-player',name:'Vereinsspieler',team:'U13'}];export const loadHallDay=async()=>globalThis.hallRow;export const saveHallDay=async(id,day,revision)=>{if(globalThis.hallFail)throw new Error('Bitte neu laden');if(revision!==(globalThis.hallRow?.revision||0))throw new Error('stale');globalThis.hallRow={day:structuredClone(day),revision:revision+1};return revision+1;};`}));}}]});
 const r=spawnSync(process.execPath,[out],{stdio:'inherit'});if(r.status!==0)process.exitCode=1;
