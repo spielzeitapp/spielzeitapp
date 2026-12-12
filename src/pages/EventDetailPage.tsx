@@ -639,11 +639,9 @@ export const EventDetailPage: React.FC = () => {
   const eventMembershipRole = normalizeRole(
     memberships.find((membership) => membership.team_season_id === event?.team_season_id)?.role ?? null,
   );
-  const effectiveRole = isDemo
-    ? 'trainer'
-    : String(backendRole ?? '').trim().toLowerCase() === 'admin'
-      ? 'admin'
-      : eventMembershipRole;
+  const effectiveRole = demo?.role ?? (
+    String(backendRole ?? '').trim().toLowerCase() === 'admin' ? 'admin' : eventMembershipRole
+  );
   const canShowSelfRsvp = isDemo
     ? true
     : (effectiveRole === 'player' || effectiveRole === 'parent') && !isViewOnlyPlayer;
@@ -652,7 +650,7 @@ export const EventDetailPage: React.FC = () => {
   /** Soft-Lock: Archiv-Saison → keine Trainer-Writes (Edit/Delete/Kader/Live-Prep). */
   const [seasonWritable, setSeasonWritable] = useState(true);
   /** Trainer/Chef/Co/Admin: Lesen (auch Archiv). */
-  const canTrainerViewEvent = isDemo || canManageMatches(effectiveRole);
+  const canTrainerViewEvent = canManageMatches(effectiveRole);
   /** Trainer-Writes nur in beschreibbarer Saison. */
   const canTrainerManageEvent = canTrainerViewEvent && seasonWritable;
   /** Match-/Karten-Teamname: immer Club-Identität, nie U11/U12/Saison. */
@@ -3999,6 +3997,7 @@ export const EventDetailPage: React.FC = () => {
         yesCount={eventRsvpCounts.yes}
         noCount={eventRsvpCounts.no}
         openCount={eventRsvpCounts.open}
+        injuredCount={eventRsvpCounts.injured}
         getAttendanceStatus={getAttendanceStatus}
         getMatchRsvpDisplay={getMatchRsvpDisplay}
         onSetDetailedStatus={(playerId, status) => { if (canTrainerManageEvent) void handleTrainerTrainingStatus(playerId, status); }}
@@ -4155,7 +4154,7 @@ export const EventDetailPage: React.FC = () => {
             />
           ) : (
             <>
-          <div className="mt-1 grid grid-cols-2 gap-2.5 sm:grid-cols-4 [&>div]:min-h-[70px] [&_span]:!text-xs [&_span]:!text-white/80">
+          <div className={`mt-1 grid grid-cols-2 gap-2.5 ${eventRsvpCounts.injured > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} [&>div]:min-h-[70px] [&_span]:!text-xs [&_span]:!text-white/80`}>
               <div className="sz-club-rsvp-stat sz-club-rsvp-stat--yes">
                 <span>Zugesagt</span>
                 <strong>{eventRsvpCounts.yes}</strong>
@@ -4168,10 +4167,12 @@ export const EventDetailPage: React.FC = () => {
                 <span>Abgesagt</span>
                 <strong>{eventRsvpCounts.no}</strong>
               </div>
-              <div className="sz-club-rsvp-stat border border-amber-500/30 bg-amber-950/20">
-                <span>Verletzt</span>
-                <strong className="!text-amber-300">{eventRsvpCounts.injured}</strong>
-              </div>
+              {eventRsvpCounts.injured > 0 && (
+                <div className="sz-club-rsvp-stat border border-orange-500/30 bg-orange-950/20">
+                  <span>Verletzt</span>
+                  <strong className="!text-orange-300">{eventRsvpCounts.injured}</strong>
+                </div>
+              )}
             </div>
           <div className={`flex min-w-0 flex-col ${DS_LIST_GAP} border-t border-[#2a2a2e]/60 pt-3`}>
             {(playersLoading || loadingEventAttendance) && (
@@ -4185,9 +4186,12 @@ export const EventDetailPage: React.FC = () => {
                 const sorted = sortPlayersByRsvpBuckets(players, getAttendanceStatus);
                 const openPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'open');
                 const yesPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'yes');
-                const noPlayers = sorted.filter((p) => statusBucket(getAttendanceStatus, p.id) === 'no');
+                const injuredPlayers = sorted.filter((p) => getMatchRsvpDisplay(p.id) === 'injured');
+                const noPlayers = sorted.filter((p) =>
+                  statusBucket(getAttendanceStatus, p.id) === 'no' && getMatchRsvpDisplay(p.id) !== 'injured',
+                );
 
-                const renderGroup = (title: 'OFFEN' | 'DABEI' | 'ABWESEND', group: PlayerItem[]) => {
+                const renderGroup = (title: 'OFFEN' | 'DABEI' | 'ABWESEND' | 'VERLETZT', group: PlayerItem[]) => {
                   if (group.length === 0) return null;
                   return (
                     <div className={`flex flex-col ${DS_LIST_GAP}`}>
@@ -4244,6 +4248,7 @@ export const EventDetailPage: React.FC = () => {
                     {renderGroup('DABEI', yesPlayers)}
                     {renderGroup('OFFEN', openPlayers)}
                     {renderGroup('ABWESEND', noPlayers)}
+                    {renderGroup('VERLETZT', injuredPlayers)}
                   </div>
                 );
               })()
@@ -4500,6 +4505,7 @@ export const EventDetailPage: React.FC = () => {
                   yesCount: eventRsvpCounts.yes,
                   noCount: eventRsvpCounts.no,
                   openCount: eventRsvpCounts.open,
+                  injuredCount: eventRsvpCounts.injured,
                 }}
                 trainerFeedSection={
                   canTrainerManageEvent && event.status !== 'canceled' ? (
@@ -4685,7 +4691,7 @@ export const EventDetailPage: React.FC = () => {
 
         {event.kind === 'match' && canTrainerManageEvent && event.status === 'upcoming' ? <MatchPreparationAssistant
           matchId={event.match_id} centerEventId={event.id} matchLabel={event.is_home === false ? `${event.opponent || 'Gegner'} · ${ourTeamName}` : `${ourTeamName} · ${event.opponent || 'Gegner'}`} basePath={basePath} playerCount={players.length} yesCount={eventRsvpCounts.yes} openCount={eventRsvpCounts.open}
-          attendanceLoading={playersLoading || loadingEventAttendance} onOpenAttendance={openMatchAttendancePage}
+          injuredCount={eventRsvpCounts.injured} attendanceLoading={playersLoading || loadingEventAttendance} onOpenAttendance={openMatchAttendancePage}
         /> : null}
 
         {!isDemo && event.kind === 'match' && event.status !== 'canceled' && event.team_season_id && (

@@ -30,6 +30,9 @@ try {
       act(()=>button.props.onClick());
     }
     assert.deepEqual(calls,['attendance','squad','plan','lineup']);
+    assert(!JSON.stringify(view.toJSON()).includes('verletzt'));
+    await act(async()=>view.update(render({...props,attendance:{...props.attendance,playerCount:3,injuredCount:1}})));
+    assert(JSON.stringify(view.toJSON()).includes('1 zugesagt · 1 offen · 0 abgesagt · 1 verletzt'));
     assert(!JSON.stringify(view.toJSON()).includes('Feed & Kommunikation'));
     assert(!JSON.stringify(view.toJSON()).includes('Alle 7 Schritte'));
     assert(!JSON.stringify(view.toJSON()).includes('· Vorbereitung abgeschlossen'));

@@ -51,7 +51,12 @@ import {
   type DemoMatchPrepState,
 } from './demoMatchState';
 
+export type DemoRole = 'trainer' | 'parent';
+const DEMO_ROLE_KEY = 'spielzeit-demo-role';
+
 export type DemoModeContextValue = {
+  role: DemoRole;
+  setRole: (role: DemoRole) => void;
   isDemo: true;
   basePath: '/demo';
   fixtures: DemoFixtures;
@@ -155,6 +160,21 @@ function hydrateJourneyEvents(base: DemoDataSource): DemoDataSource {
 
 /** Öffentlicher Demo-Provider — nur lokale Fixtures, keine Supabase-Writes. */
 export function DemoProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  const [role, setRole] = useState<DemoRole>(() => {
+    try {
+      return sessionStorage.getItem(DEMO_ROLE_KEY) === 'parent' ? 'parent' : 'trainer';
+    } catch {
+      return 'trainer';
+    }
+  });
+  const switchRole = useCallback((nextRole: DemoRole) => {
+    setRole(nextRole);
+    try {
+      sessionStorage.setItem(DEMO_ROLE_KEY, nextRole);
+    } catch {
+      // The current view still works when storage is unavailable.
+    }
+  }, []);
   const [live, setLive] = useState<DemoLiveState>(() => createInitialLiveState());
   const [data, setData] = useState<DemoDataSource>(() => hydrateJourneyEvents(buildDataSource()));
   const players = useMemo(() => buildDemoPlayers(), []);
@@ -550,6 +570,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }): React
   const value = useMemo<DemoModeContextValue>(
     () => ({
       isDemo: true,
+      role,
+      setRole: switchRole,
       basePath: '/demo',
       fixtures: demoFixtures,
       data,
@@ -582,6 +604,8 @@ export function DemoProvider({ children }: { children: React.ReactNode }): React
       addDemoLocalEvent,
     }),
     [
+      role,
+      switchRole,
       data,
       players,
       staff,

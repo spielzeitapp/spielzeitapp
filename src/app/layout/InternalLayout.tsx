@@ -357,7 +357,7 @@ export const InternalLayout: React.FC = () => {
                 {blockContent ? (
                   <p className="px-4 py-8 text-sm text-white/55">Lade…</p>
                 ) : (
-                  <Outlet />
+                  <Outlet key={demo?.role} />
                 )}
               </div>
             </div>

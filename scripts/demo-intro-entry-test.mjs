@@ -13,4 +13,6 @@ assert.ok(!welcome.includes('DEMO_TOUR_WELCOME_'), 'No demo marketing copy over 
 assert.ok(welcome.includes('PremiumIntroButton onClick={goHome}'), 'Shared live-style App button');
 assert.ok(welcome.includes('liveActive={hasLiveMatch} onClick={goLive}'), 'Shared live-style ticker button');
 assert.equal((app.match(/path="home" element=\{<AppHomePage \/>\}/g) ?? []).length, 3, 'Direct Home routes remain available');
+assert.equal((app.match(/path="eltern" element=\{<DemoParentEntry \/>\}/g) ?? []).length, 2, 'Parents can open the demo on either host');
+assert.ok(welcome.includes("navigate('/demo/eltern', { replace: true })"), 'Demo Welcome opens the parent view');
 console.log('Demo intro entry: OK');

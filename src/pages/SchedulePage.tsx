@@ -373,7 +373,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
   const location = useLocation();
   const { pathname } = location;
   const forcePublicView = isPublicSchedulePath(pathname, managerSimpleMode);
-  const backendRole = isDemo ? 'trainer' : normalizeRole(roleFromHook);
+  const backendRole = demo?.role ?? normalizeRole(roleFromHook);
   const uiRoleRaw = forcePublicView ? null : (backendRole ?? null);
   const normalizedUiRole = normalizeRole(uiRoleRaw);
   const uiRole = normalizedUiRole === 'fan' ? null : normalizedUiRole;
@@ -1817,7 +1817,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
                                     yes={countsForCard.yes}
                                     no={countsForCard.no}
                                     open={countsForCard.open}
-                            injured={'injured' in countsForCard ? Number(countsForCard.injured) : 0}
+                                    injured={countsForCard.injured}
                                     isTraining={et === 'training'}
                                     listColumn
                                     size="hero"
@@ -2094,7 +2094,7 @@ export const SchedulePage: React.FC<{ managerSimpleMode?: boolean; eventKind?: '
                             yes={countsForCard.yes}
                             no={countsForCard.no}
                             open={countsForCard.open}
-                            injured={'injured' in countsForCard ? Number(countsForCard.injured) : 0}
+                            injured={countsForCard.injured}
                             isTraining={et === 'training'}
                             listColumn
                             size="list"

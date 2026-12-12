@@ -70,7 +70,7 @@ async function main() {
     const page = fs.readFileSync('src/demo/pages/DemoDesktopTrainerPage.tsx', 'utf8');
     assert(!/useSession|supabase\.|localStorage|sessionStorage|fetch\(/.test(page), 'Sandbox must not use real account or persist data');
     const app = fs.readFileSync('src/app/App.tsx', 'utf8');
-    assert.equal((app.match(/path="desktop" element=\{<DemoDesktopTrainerPage/g) || []).length, 2, 'Both app/public hosts need a public demo route');
+    assert.equal((app.match(/path="desktop" element=\{<DemoTrainerOnly><DemoDesktopTrainerPage/g) || []).length, 2, 'Both app/public hosts need a public demo route');
     console.log('PASS desktop demo: sandbox render without database, fictional seeds, independent reset, phase order, escaped handout, both public routes');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }

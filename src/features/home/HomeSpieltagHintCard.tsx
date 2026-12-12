@@ -12,6 +12,7 @@ import { FeedWhatsAppStatusButton } from '../../components/feed/FeedWhatsAppStat
 import { resolveMatchGameHref } from '../../lib/matchFeedLink';
 import { useSession } from '../../auth/useSession';
 import { canStaffManageTeamFeed } from '../../lib/feedStaffRole';
+import { useDemoMode } from '../../demo/DemoContext';
 import { useInternalBasePath } from '../../demo/demoPaths';
 import { canSeeMeetup, normalizeRole } from '../../lib/roles';
 import { matchdayPosterDomToPngBlob } from '../../lib/matchdayPosterExport';
@@ -85,7 +86,8 @@ export const HomeSpieltagHintCard: React.FC<Props> = ({ pick, reviewPending = fa
   }, [homeName, awayName, event.starts_at, locationLine, isHome]);
 
   const { backendRole, membershipRole } = useSession();
-  const viewerIsStaff = canStaffManageTeamFeed(backendRole, membershipRole);
+  const demo = useDemoMode();
+  const viewerIsStaff = demo ? demo.role === 'trainer' : canStaffManageTeamFeed(backendRole, membershipRole);
   const onDelete = async () => {
     if (!canDelete || !viewerIsStaff || deleting || basePath === '/demo') return;
     if (!window.confirm('Automatischen Spieltag-Beitrag für alle löschen? Er wird für dieses Spiel nicht erneut erstellt. Das Spiel selbst bleibt erhalten.')) return;
@@ -100,7 +102,7 @@ export const HomeSpieltagHintCard: React.FC<Props> = ({ pick, reviewPending = fa
       setDeleting(false);
     }
   };
-  const viewerRole = normalizeRole(membershipRole) ?? normalizeRole(backendRole);
+  const viewerRole = demo?.role ?? normalizeRole(membershipRole) ?? normalizeRole(backendRole);
   const meetingTime = canSeeMeetup(viewerRole) ? rawMeetingTime : null;
 
   const announcementTiming = status === 'today' || status === 'tomorrow' ? status : null;
@@ -110,7 +112,7 @@ export const HomeSpieltagHintCard: React.FC<Props> = ({ pick, reviewPending = fa
         matchId: event.match_id,
         eventId: event.id,
         status: event.status ?? 'upcoming',
-        canManage: viewerIsStaff || basePath === '/demo',
+        canManage: viewerIsStaff,
         basePath,
       });
 
@@ -123,7 +125,7 @@ export const HomeSpieltagHintCard: React.FC<Props> = ({ pick, reviewPending = fa
   };
   return (
     <section data-whatsapp-status-root className="min-w-0" aria-label="Spieltag">
-      {viewerIsStaff || basePath === '/demo' ? <div className="mb-2 flex justify-end">
+      {viewerIsStaff ? <div className="mb-2 flex justify-end">
         <MatchdayDesignButton {...designState} poster={posterProps} teamSeasonId={event.team_season_id} demo={basePath === '/demo'} />
       </div> : null}
       {canDelete && viewerIsStaff && basePath !== '/demo' ? (
