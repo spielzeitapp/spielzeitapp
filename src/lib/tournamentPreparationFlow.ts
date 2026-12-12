@@ -48,6 +48,7 @@ export type TournamentAttendanceSummary = {
   yesCount: number;
   noCount: number;
   openCount: number;
+  injuredCount?: number;
 };
 
 export type TournamentPreparationInput = {

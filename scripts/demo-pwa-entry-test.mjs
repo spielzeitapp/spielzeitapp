@@ -31,7 +31,7 @@ for (const source of ['/demo', '/demo/(.*)']) {
   assert.equal(hosting.rewrites.find(r => r.source === source)?.destination, '/demo.html');
   assert.ok(hosting.headers.some(h => h.source === source && h.headers.some(v => v.key === 'Cache-Control' && v.value.includes('no-store'))));
 }
-assert.match(sync, /const href = demo\s*\? '\/manifest-demo.json'/);
+assert.match(sync, /const href = [^\n]*\bdemo\s*\? '\/manifest-demo.json'/);
 assert.ok(JSON.parse(read('vercel.json')).headers.some(h => h.source === '/manifest-demo.json'));
 const app = read('src/app/App.tsx');
 assert.equal((app.match(/path="intro\/splash" element={<SplashScreen \/>}/g) || []).length >= 2, true);

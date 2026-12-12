@@ -96,7 +96,7 @@ export const Header: React.FC = () => {
     !isDemo && !isRoleChoice && effectiveRole
       ? (ROLE_LABEL_DE[effectiveRole] ?? effectiveRole)
       : isDemo
-        ? 'Trainer'
+        ? (demo?.role === 'parent' ? 'Eltern' : 'Trainer')
         : null;
 
   const isStaff =
@@ -155,20 +155,22 @@ export const Header: React.FC = () => {
       />
       <div className="relative mx-auto flex min-h-[2.75rem] w-full max-w-screen-2xl flex-wrap items-center justify-between gap-x-1 gap-y-1 md:flex-nowrap px-2 py-0.5 sm:gap-2 sm:px-3 md:px-8 md:py-1">
         {/* Links: Logo + Branding (im internen Bereich klickbar → /app/home bzw. /demo/home) */}
-        <div className="order-1 flex min-w-0 flex-1 items-center gap-2 overflow-hidden max-[359px]:flex-none max-[359px]:gap-1 sm:gap-2.5">
+        <div className="order-1 flex min-w-0 flex-1 items-center gap-2 max-[359px]:flex-none max-[359px]:gap-1 sm:gap-2.5">
           {pathname.startsWith('/app') || isDemo ? (
-            <Link
-              to={isDemo ? '/demo/home' : '/app/home'}
-              className="inline-flex min-w-0 items-center gap-1.5 overflow-hidden max-[359px]:gap-0.5"
-            >
-              <AppHeaderBrand compactDemo={isDemo} />
+            <>
+              <Link
+                to={isDemo ? '/demo/home' : '/app/home'}
+                className="inline-flex min-w-0 items-center gap-1.5 overflow-hidden max-[359px]:gap-0.5"
+              >
+                <AppHeaderBrand compactDemo={isDemo} />
+                {!isDemo && membershipError ? (
+                  <span className="max-w-[min(50vw,10.25rem)] truncate text-[9px] text-amber-400/95 sm:max-w-[12rem]" role="alert">
+                    {membershipError}
+                  </span>
+                ) : null}
+              </Link>
               {isDemo ? <DemoBadge /> : null}
-              {!isDemo && membershipError ? (
-                <span className="max-w-[min(50vw,10.25rem)] truncate text-[9px] text-amber-400/95 sm:max-w-[12rem]" role="alert">
-                  {membershipError}
-                </span>
-              ) : null}
-            </Link>
+            </>
           ) : (
             <>
               <AppHeaderBrand />
@@ -192,7 +194,7 @@ export const Header: React.FC = () => {
             <div className="app-header-actions flex items-start gap-1.5 sm:gap-2">
               {isDemo ? (
                 <>
-                  <button
+                  {demo?.role !== 'parent' ? <button
                     type="button"
                     onClick={() => setManagerPreviewOpen(true)}
                     className={dsGlassIconButtonClass()}
@@ -205,7 +207,7 @@ export const Header: React.FC = () => {
                       style={{ backgroundImage: 'url(/manager-icon-512.png)', backgroundSize: '72px 72px', backgroundPosition: '-43px -43px' }}
                       aria-hidden
                     />
-                  </button>
+                  </button> : null}
                   <Link
                     to="/demo/mehr"
                     className={dsGlassIconButtonClass()}
@@ -224,8 +226,8 @@ export const Header: React.FC = () => {
                         <path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4 0-7 2-7 4.5V20h14v-1.5C19 16 16 14 12 14z" strokeLinecap="round" strokeLinejoin="round" />
                       </svg>
                     </span>
-                    <span className={`${dsTrainerPillClass()} app-header-role`} title="Trainer">
-                      Trainer
+                    <span className={`${dsTrainerPillClass()} app-header-role`} title={roleLabel ?? undefined}>
+                      {roleLabel}
                     </span>
                   </div>
                 </>
@@ -320,7 +322,7 @@ export const Header: React.FC = () => {
           </div>
         )}
       </div>
-      {isDemo ? <DemoManagerPreview open={managerPreviewOpen} onClose={() => setManagerPreviewOpen(false)} /> : null}
+      {isDemo && demo?.role !== 'parent' ? <DemoManagerPreview open={managerPreviewOpen} onClose={() => setManagerPreviewOpen(false)} /> : null}
     </header>
   );
 };

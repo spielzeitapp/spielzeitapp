@@ -8,6 +8,28 @@ const require = createRequire(import.meta.url), tmp = mkdtempSync(join(tmpdir(),
 try {
  buildSync({ entryPoints:['src/lib/hallTraining.ts'],bundle:true,platform:'node',format:'cjs',outfile:join(tmp,'hall.cjs'),logLevel:'silent' });
  const h = require(join(tmp,'hall.cjs'));
+ const participants = Array.from({ length: 5 }, (_, i) => ({ id: 'duel-' + i, name: 'Spieler ' + i }));
+ const round = h.createHallDuelRound(participants, 1290, 120, 10);
+ assert.equal(round.games.length, 10);
+ assert.equal(h.hallPlanSeconds(round), 1290);
+ assert.equal(new Set(round.games.map(game => [game.home, game.away].sort().join('-'))).size, 10);
+ for (const index of participants.keys()) {
+   assert.equal(round.games.filter(game => game.home === index || game.away === index).length, 4);
+ }
+ assert.throws(() => h.createHallDuelRound(participants, 1200, 120, 10), /21:30/);
+ assert.equal(h.createHallDuelRound(participants.slice(0, 2), 120).games.length, 1);
+ const [win, draw] = round.games;
+ win.status = draw.status = 'finished';
+ win.goals.push({ team: win.home, second: 12 });
+ let standings = h.hallStandings(round);
+ assert.equal(standings.find(row => row.id === win.home).points, 2);
+ assert.equal(standings.find(row => row.id === draw.home).points, 1);
+ assert.throws(() => h.createHallFollowupMatch(round, participants.map(p => p.id), 10, '17:27'), /abschließen/);
+ round.games.forEach(game => { game.status = 'finished'; });
+ const followup = h.createHallFollowupMatch(round, [...participants.map(p => p.id), 'trainer'], 10, '17:27');
+ assert.equal(followup.seconds, 600);
+ assert.deepEqual(followup.teams.map(team => team.playerIds.length), [3, 3]);
+ assert.deepEqual(followup.previousDuelRound, round);
  const start=Date.parse('2026-11-14T17:00:00Z');
  const reliefDay = h.createHallDay(3, 2);
  reliefDay.teams[0].playerIds = ['blue-on', 'blue-2', 'blue-bench'];

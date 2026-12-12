@@ -578,7 +578,7 @@ export const HomePage: React.FC = () => {
 
 
           <div className="min-w-0 space-y-3">
-            {teamSeasonId && teamId && !isHistoryReadOnly && !isMultiTeamView ? (
+            {teamSeasonId && teamId && demo?.role !== 'parent' && !isHistoryReadOnly && !isMultiTeamView ? (
               <HomeFeedComposer
                 backendRole={isDemoMode ? 'trainer' : backendRole}
                 membershipRole={isDemoMode ? 'trainer' : membershipRole}

@@ -200,6 +200,10 @@ export const LivePage: React.FC = () => {
     return <Navigate to={`${basePath}/events/${matchIdParam === DEMO_MATCH_ID_PAST ? 'ev-game-past' : 'ev-game-past-older'}`} replace />;
   }
 
+  if (demo && matchIdParam && !demo.getDemoMatch(matchIdParam)) {
+    return <Navigate to={`${basePath}/live`} replace />;
+  }
+
   if (matchIdParam) {
     return <LiveMatchScreen key={matchIdParam} />;
   }
@@ -225,10 +229,10 @@ export const LivePage: React.FC = () => {
         <PremiumEmptyState
           variant="subtle"
           title="Aktuell kein Livespiel."
-          description="Das Demo-Spiel gegen ASK Loosdorf startet normalerweise automatisch. Sonst Vorbereitung öffnen."
+          description={demo?.role === 'trainer' ? "Du kannst ein Demo-Spiel vorbereiten und starten." : undefined}
           className="py-8"
         >
-          <Link
+          {demo?.role === 'trainer' ? <Link
             to={`${basePath}/match-preparation?matchId=${encodeURIComponent(DEMO_MATCH_ID_LIVE)}`}
             className={cn(
               dsPrimaryCtaClass(),
@@ -236,7 +240,7 @@ export const LivePage: React.FC = () => {
             )}
           >
             Spiel vorbereiten
-          </Link>
+          </Link> : <LiveScheduleCtaLink />}
         </PremiumEmptyState>
       </LivePremiumShell>
     );

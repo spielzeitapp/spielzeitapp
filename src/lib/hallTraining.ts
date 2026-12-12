@@ -3,7 +3,8 @@ export type HallTeam = { name: string; playerIds: string[] };
 export type HallGoal = { team: number; second: number; ownGoal?: boolean; timeUnknown?: boolean; scorerId?: string; scorerName?: string };
 export type HallGame = { withdrawn?: string[]; reliefTeams?: Record<string, number>; startedAt?: number; finishedAt?: number; originalSeconds?: number; participation?: Record<string, HallParticipation>; seconds?: number; home: number; away: number; status: 'pending' | 'running' | 'paused' | 'finished'; elapsed: number; runningSince: number | null; goals: HallGoal[] };
 export type HallExtraPlayer = { id: string; name: string; kind: 'guest' | 'club'; team?: string };
-export type HallDay = { extraPlayers?: HallExtraPlayer[]; plannedStartTime?: string; version: 1; teams: HallTeam[]; format: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; total: number; pause: number; target: number; cycles: number; seconds: number; buffer: number; games: HallGame[] };
+export type HallBlock = { extraPlayers?: HallExtraPlayer[]; plannedStartTime?: string; version: 1; teams: HallTeam[]; format: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11; total: number; pause: number; target: number; cycles: number; seconds: number; buffer: number; games: HallGame[] };
+export type HallDay = HallBlock & { previousDuelRound?: HallBlock };
 export const HALL_COLORS = ['#fb425c', '#419cff', '#facc15', '#4ade80'];
 export const HALL_NAMES = ['Rot', 'Blau', 'Gelb', 'Grün'];
 export function isHallTraining(title: string, location?: string | null) {
@@ -23,10 +24,74 @@ export function calculateHallSchedule(count: number, total: number, pause: numbe
   const games: HallGame[] = Array.from({ length: selected.cycles }, () => pairs).flat().map(([home, away]) => ({ home, away, status: 'pending', elapsed: 0, runningSince: null, goals: [] }));
   return { ...selected, games, gamesPerTeam: selected.cycles * (count - 1), playPerTeam: selected.cycles * (count - 1) * selected.seconds };
 }
-export function createHallDay(count = 3, format: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 = 3, total = 3600, pause = 120, target = 480, cycles?: number): HallDay {
+export function createHallDay(count = 3, format: Exclude<HallDay['format'], 1> = 3, total = 3600, pause = 120, target = 480, cycles?: number): HallDay {
   const plan = calculateHallSchedule(count, total, pause, target, cycles);
   return { version: 1, teams: HALL_NAMES.slice(0, count).map(name => ({ name, playerIds: [] })), format, total, pause, target, cycles: plan.cycles, seconds: plan.seconds, buffer: plan.buffer, games: plan.games };
 }
+export function createHallDuelRound(
+  participants: readonly { id: string; name: string }[],
+  total: number,
+  seconds = 120,
+  pause = 0,
+): HallDay {
+  const count = participants.length;
+  if (count < 2 || count > 19 || new Set(participants.map(player => player.id)).size !== count) {
+    throw new Error('Für die Duellrunde braucht es 2 bis 19 unterschiedliche Spieler.');
+  }
+  if (!Number.isInteger(total) || total < 60 || total > 10800 ||
+      !Number.isInteger(seconds) || seconds < 60 || seconds > 1800 ||
+      !Number.isInteger(pause) || pause < 0 || pause > 300) {
+    throw new Error('Bitte gültige Zeiten für die Duellrunde eingeben.');
+  }
+  const gameCount = count * (count - 1) / 2;
+  const buffer = total - gameCount * seconds - (gameCount - 1) * pause;
+  if (buffer < 0) {
+    throw new Error(`Für ${gameCount} Duelle brauchst du mindestens ${hallClock(total - buffer)} Min. inklusive Wechselpausen.`);
+  }
+
+  const rotation = participants.map((_, index) => index);
+  if (rotation.length % 2) rotation.push(-1);
+  const games: HallGame[] = [];
+  for (let round = 0; round < rotation.length - 1; round += 1) {
+    const pairings: HallGame[] = [];
+    for (let index = 0; index < rotation.length / 2; index += 1) {
+      const home = rotation[index];
+      const away = rotation[rotation.length - 1 - index];
+      if (home >= 0 && away >= 0) {
+        pairings.push({ home, away, status: 'pending', elapsed: 0, runningSince: null, goals: [] });
+      }
+    }
+    const last = games.at(-1);
+    if (last) {
+      const first = pairings.findIndex(game => ![game.home, game.away].some(id => id === last.home || id === last.away));
+      if (first > 0) pairings.unshift(...pairings.splice(first, 1));
+    }
+    games.push(...pairings);
+    rotation.splice(1, 0, rotation.pop()!);
+  }
+  return {
+    version: 1, format: 1, total, pause, target: seconds, cycles: 1, seconds, buffer, games,
+    teams: participants.map(player => ({ name: Array.from(player.name.trim()).slice(0, 32).join('') || 'Spieler', playerIds: [player.id] })),
+  };
+}
+
+export function createHallFollowupMatch(round: HallDay, participants: readonly string[], minutes: number, startsAt: string): HallDay {
+  if (round.format !== 1 || round.previousDuelRound || round.games.length === 0 || round.games.some(game => game.status !== 'finished')) {
+    throw new Error('Bitte zuerst die Duellrunde abschließen.');
+  }
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 30 || !Number.isFinite(hallTimeMinutes(startsAt))) {
+    throw new Error('Bitte eine gültige Startzeit sowie 1 bis 30 Minuten eingeben.');
+  }
+  const match = createHallDay(2, 3, 900, 0, 360, 1);
+  match.total = match.seconds = minutes * 60;
+  match.buffer = 0;
+  match.plannedStartTime = startsAt;
+  match.extraPlayers = round.extraPlayers;
+  match.previousDuelRound = round;
+  [...new Set(participants)].forEach((id, index) => match.teams[index % 2].playerIds.push(id));
+  return match;
+}
+
 export function hallElapsed(game: HallGame, seconds: number, now = Date.now()): number {
   return Math.min(seconds, Math.max(0, game.elapsed + (game.status === 'running' && game.runningSince !== null ? (now - game.runningSince) / 1000 : 0)));
 }
@@ -39,7 +104,7 @@ export function hallStandings(day: HallDay) {
   return day.teams.map((team, id) => {
     const finished = day.games.filter(g => g.status === 'finished' && (g.home === id || g.away === id));
     let points = 0, goals = 0, against = 0;
-    for (const g of finished) { const a = hallScore(g, id), b = hallScore(g, g.home === id ? g.away : g.home); goals += a; against += b; points += a > b ? 3 : a === b ? 1 : 0; }
+    for (const g of finished) { const a = hallScore(g, id), b = hallScore(g, g.home === id ? g.away : g.home); goals += a; against += b; points += a > b ? (day.format === 1 ? 2 : 3) : a === b ? 1 : 0; }
     return { id, name: team.name, played: finished.length, points, goals, against };
   }).sort((a, b) => b.points - a.points || (b.goals - b.against) - (a.goals - a.against) || b.goals - a.goals || a.id - b.id);
 }

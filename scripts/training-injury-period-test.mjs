@@ -29,7 +29,7 @@ for (const p of [player, recovered]) {
 }
 assert.equal(training.resolveTrainingAttendanceStatus(undefined, { player: recovered, eventStartsAtIso: '2026-10-08T15:00:00Z', nowMs }), 'present');
 assert.equal(training.resolveTrainingAttendanceStatus(undefined, { player: { is_injured: true }, eventStartsAtIso: starts, nowMs }), 'present', 'Unknown injury start must not rewrite history');
-assert.deepEqual(training.trainingScheduleCardCounts({ rosterPlayerIds: ['theo', 'healthy'], playerAvailabilityById: { theo: player }, startsAtIso: starts, nowMs }), { yes: 1, no: 1, open: 0 });
+assert.deepEqual(training.trainingScheduleCardCounts({ rosterPlayerIds: ['theo', 'healthy'], playerAvailabilityById: { theo: player }, startsAtIso: starts, nowMs }), { yes: 1, no: 0, open: 0, injured: 1 });
 const rows = [{ id: 'before', starts_at: '2026-09-30T15:00:00Z' }, { id: 'during', starts_at: starts }];
 const mockSupabase = { from(table) {
   assert.equal(table, 'players');
