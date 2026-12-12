@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Die NSG-Vereins-App für Eltern und Fans. Spieltage mitverfolgen, den Familienalltag planen und den Nachwuchs unterstützen.">
+  <meta name="theme-color" content="#131116">
+  <title>NSG Gölsental · Deine Vereins-App</title>
+  <link rel="canonical" href="https://spielzeitapp.at/verein/nsg-goelsental">
+  <link rel="icon" href="/verein/nsg-goelsental/icon-180.png" type="image/png">
+  <link rel="apple-touch-icon" href="/verein/nsg-goelsental/icon-180.png">
+  <link rel="manifest" href="/verein/nsg-goelsental/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="NSG App">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="/verein/nsg-goelsental/styles.css">
+  <script src="/verein/nsg-goelsental/carousel.js" defer></script>
+</head>
+<body>
+  <svg class="benefit-icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0">
+    <symbol id="benefit-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></symbol>
+    <symbol id="benefit-reply" viewBox="0 0 24 24"><path d="M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Zm0 10h10a2 2 0 0 0 2-1.6l1.5-7A2 2 0 0 0 18.5 9H14l.4-3a2 2 0 0 0-3.7-1.3L7 10"/></symbol>
+    <symbol id="benefit-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="benefit-car" viewBox="0 0 24 24"><path d="M5 17H3v-4l2-2 2-5h10l3 5 1 2v4h-2M9 17h6M5 11h15"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="benefit-calendar-add" viewBox="0 0 24 24"><path d="M7 3v4m10-4v4M3 10h18m-8 11H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5m-6 6h6m-3-3v6"/></symbol>
+    <symbol id="benefit-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="benefit-live" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></symbol>
+    <symbol id="benefit-trophy" viewBox="0 0 24 24"><path d="M8 3h8v8a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 4v5m-4 1h8"/></symbol>
+    <symbol id="benefit-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 16 4-4 4 4 4-5 6 6"/></symbol>
+    <symbol id="benefit-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 6v6h6m3-4v4l3 2"/></symbol>
+    <symbol id="benefit-navigation" viewBox="0 0 24 24"><path d="m21 3-7 18-3-8-8-3 18-7Z"/></symbol>
+    <symbol id="benefit-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+    <symbol id="benefit-message" viewBox="0 0 24 24"><path d="M20 11a7 7 0 0 1-7 7H9l-5 3 1.5-5A7 7 0 0 1 10 4h3a7 7 0 0 1 7 7Z"/><path d="M9 11h6"/></symbol>
+    <symbol id="benefit-news" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/></symbol>
+    <symbol id="benefit-team" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></symbol>
+    <symbol id="benefit-heart" viewBox="0 0 24 24"><path d="M12 20 4.5 12.5a4.5 4.5 0 0 1 6.4-6.4L12 7.2l1.1-1.1a4.5 4.5 0 0 1 6.4 6.4L12 20Z"/></symbol>
+    <symbol id="benefit-shirt" viewBox="0 0 24 24"><path d="m8 4-5 3 2 5 3-1v9h8v-9l3 1 2-5-5-3a4 4 0 0 1-8 0Z"/></symbol>
+  </svg>
+  <a class="skip" href="#inhalt">Zum Inhalt</a>
+  <main id="inhalt">
+    <section class="hero" aria-labelledby="titel">
+      <div class="wrap hero-inner">
+        <div class="hero-visual">
+          <figure class="hero-photo">
+            <img src="/verein/nsg-goelsental/assets/nsg-jubel-rohrbacher-tribuene-generationen.webp" alt="Jugendteam und Trainer jubeln vor der Rohrbacher Tribüne, umringt von Fans verschiedener Generationen." fetchpriority="high" width="1536" height="1024">
+            <figcaption>Beispielmotiv</figcaption>
+          </figure>
+          <a class="hero-phone" href="#app-einblicke" data-open-result aria-label="Ergebnisansicht ansehen. SPG Rohrbach gegen ASK Loosdorf, 5 zu 4.">
+            <img src="/verein/nsg-goelsental/assets/spielzeitapp-demo-ergebnis.webp" width="780" height="1688" alt="">
+          </a>
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow hero-brand"><img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="38" height="38" alt="">Die Vereins-App der NSG Gölsental</p>
+          <h1 id="titel">Unser Team.<br>Unsere Momente.<br><span>Unser Spiel.</span></h1>
+          <p class="hero-description">Wann spielt mein Kind? Wie steht’s bei unserem Team? Mit der NSG-Vereins-App hast du den Familienkalender im Blick und fieberst auch von daheim mit.</p>
+          <div class="actions">
+            <a class="button primary" href="https://spielzeitapp.at/login?brand=nsg" target="_top">NSG-App öffnen</a>
+            <a class="button secondary" href="https://spielzeitapp.at/register?brand=nsg" target="_top">Registrieren</a>
+          </div>
+          <p class="install-hint">Am iPhone: In Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“ tippen.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap section" id="vorteile" aria-labelledby="vorteile-titel">
+      <div class="heading">
+        <h2 id="vorteile-titel">Für Eltern, Familie und Fans</h2>
+        <p>Vom ersten Treffpunkt bis zum letzten Tor. Die wichtigsten Infos für Familien und Fans kommen aus dem Verein.</p>
+      </div>
+      <div class="audience">
+        <article class="card audience-card">
+          <p class="eyebrow">Für Eltern &amp; Spieler</p>
+          <h3>Weniger nachfragen.<br>Besser planen.</h3>
+          <ul class="check-list" role="list">
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-calendar"></use></svg>Termine aller Kinder im Blick</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-reply"></use></svg>Mit einem Tipp zu- oder absagen</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-bell"></use></svg>Teamnews und Änderungen per Push</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-car"></use></svg>Fahrgemeinschaften organisieren</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-navigation"></use></svg>Zum Sportplatz navigieren</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-calendar-add"></use></svg>Termine im Familienkalender abonnieren</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-video"></use></svg>Freigegebene Spielvideos ansehen</li>
+          </ul>
+        </article>
+        <article class="card audience-card">
+          <p class="eyebrow">Für Familie &amp; Fans</p>
+          <h3>Auch aus der Ferne dabei.</h3>
+          <p>Mit dem geplanten NSG-Fanpass können Oma, Opa, Geschwister und Fans alle teilnehmenden NSG-Teams vor, während und nach dem Spiel verfolgen.</p>
+          <ul class="check-list" role="list">
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-pin"></use></svg>Wissen, wann und wo die Mannschaft spielt</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-live"></use></svg>Erfasste Tore, Wechsel und Spielstände im freigegebenen Liveticker verfolgen</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-trophy"></use></svg>Ergebnisse und freigegebene Aufstellungen ansehen</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-photo"></use></svg>Freigegebene Fotos, Feedposts und Highlights erleben</li>
+            <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-history"></use></svg>Gemeinsame Teammomente später in der Chronik wiederfinden</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="app-section" id="app-einblicke" aria-labelledby="app-titel">
+      <div class="wrap section">
+        <div class="heading">
+          <h2 id="app-titel">Einblicke in die App</h2>
+          <p>Schau dir News, Termine, Teams, den Liveticker und Spielergebnisse in der SpielzeitApp an.</p>
+        </div>
+        <div class="app-carousel" aria-label="SpielzeitApp-Ansichten">
+          <div class="app-slides" id="app-ansichten" tabindex="0" aria-label="Wischbare App-Beispiele">
+            <article class="app-slide">
+              <div class="app-slide-copy">
+                <h3>Newsfeed</h3>
+                <p>Spielankündigungen, Berichte und wichtige Infos aus deiner Mannschaft.</p>
+                <p class="app-shot-role">Original aus der SpielzeitApp</p>
+              </div>
+              <div class="app-capture app-branded-capture">
+                <div class="demo-phone-header">
+                  <div class="demo-app-brand">
+                    <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="32" height="32" alt="">
+                    <strong>NSG Gölsental</strong>
+                  </div>
+                  <span class="demo-role"><small>Eltern</small></span>
+                </div>
+                <div class="app-shot">
+                  <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-news.jpeg" width="706" height="1536" alt="Originalansicht des U12-Newsfeeds für Eltern mit dem Auswärtsspielplakat gegen die SPG Alpenvorland." loading="lazy" decoding="async">
+                  <nav class="demo-phone-nav" aria-label="Ansicht in der Handyvorschau wählen">
+                    <button type="button" data-demo-slide="0" aria-current="true"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11l4-3Zm0 0V3m4 8 4.5-2m-6 6 3.5 4m-8.5-4-3.5 4M8 11 3.5 9"/></svg>News</button>
+                    <button type="button" data-demo-slide="1"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></svg>Termine</button>
+                    <button type="button" data-demo-slide="2"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></svg>Team</button>
+                    <button type="button" data-demo-slide="3"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></svg>Live</button>
+                    <a href="#start" aria-label="Mehr zur SpielzeitApp"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mehr</a>
+                  </nav>
+                </div>
+              </div>
+            </article>
+            <article class="app-slide">
+              <div class="app-slide-copy">
+                <h3>Termine</h3>
+                <p>Sieh Trainings und Spiele in der Reihenfolge, in der sie stattfinden.</p>
+                <p class="app-shot-role">Beispieltermine · Elternvorschau</p>
+              </div>
+              <div class="app-capture app-branded-capture app-schedule-original">
+                <div class="demo-phone-header">
+                  <div class="demo-app-brand">
+                    <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="32" height="32" alt="">
+                    <strong>NSG Gölsental</strong>
+                  </div>
+                  <span class="demo-role"><small>Eltern</small></span>
+                </div>
+                <div class="schedule-content" role="region" tabindex="0" aria-label="Spiele und Trainings in der Terminvorschau">
+                  <div class="schedule-title-crop" aria-hidden="true">
+                    <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-termin-loosdorf.jpeg" width="706" height="1536" alt="" loading="lazy" decoding="async">
+                  </div>
+                  <h4 class="schedule-preview-heading">Kommende Termine</h4>
+                  <div class="schedule-training-crop">
+                    <img src="/verein/nsg-goelsental/assets/spielzeitapp-u12-hallentraining.jpeg" width="706" height="1536" alt="" loading="lazy" decoding="async">
+                    <time class="schedule-training-date" datetime="2027-03-16T17:00:00+01:00" aria-label="Dienstag, 16. März 2027, 17 Uhr"><span>DI</span><strong>16</strong><span>März 2027</span><span>17:00</span></time>
+                    <strong class="schedule-training-title">U12 Training</strong>
+                    <span class="schedule-training-place">Sportplatz Rohrbach</span>
+                  </div>
+                  <div class="schedule-training-crop schedule-training-following">
+                    <img src="/verein/nsg-goelsental/assets/spielzeitapp-u12-hallentraining.jpeg" width="706" height="1536" alt="" loading="lazy" decoding="async">
+                    <time class="schedule-training-date" datetime="2027-03-18T17:00:00+01:00" aria-label="Donnerstag, 18. März 2027, 17 Uhr"><span>DO</span><strong>18</strong><span>März 2027</span><span>17:00</span></time>
+                    <strong class="schedule-training-title">U12 Training</strong>
+                    <span class="schedule-training-place">Sportplatz Rohrbach</span>
+                  </div>
+                  <div class="schedule-match-crop">
+                    <div class="schedule-match-shot">
+                      <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-termin-loosdorf.jpeg" width="706" height="1536" alt="SpielzeitApp-Elternansicht mit dem U12-Meisterschaftsspiel SPG Rohrbach gegen ASK Loosdorf am Samstag, 20. März 2027. Anpfiff 17 Uhr, Treffpunkt 16 Uhr am Sportplatz Rohrbach." loading="lazy" decoding="async">
+                      <span class="app-schedule-opponent"><img src="/verein/nsg-goelsental/assets/ask-loosdorf-wappen.png" width="460" height="534" alt="" loading="lazy" decoding="async"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="schedule-nav-crop">
+                  <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-termin-loosdorf.jpeg" width="706" height="1536" alt="" loading="lazy" decoding="async">
+                  <nav class="demo-phone-nav" aria-label="Ansicht in der Handyvorschau wählen">
+                    <button type="button" data-demo-slide="0"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11l4-3Zm0 0V3m4 8 4.5-2m-6 6 3.5 4m-8.5-4-3.5 4M8 11 3.5 9"/></svg>News</button>
+                    <button type="button" data-demo-slide="1" aria-current="true"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></svg>Termine</button>
+                    <button type="button" data-demo-slide="2"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></svg>Team</button>
+                    <button type="button" data-demo-slide="3"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></svg>Live</button>
+                    <a href="#start" aria-label="Mehr zur SpielzeitApp"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mehr</a>
+                  </nav>
+                </div>
+              </div>
+            </article>
+            <article class="app-slide">
+              <div class="app-slide-copy">
+                <h3>Teams</h3>
+                <p>Kader, Rückennummern und Spielerprofile deiner Mannschaft.</p>
+                <p class="app-shot-role">SpielzeitApp · Elternvorschau</p>
+              </div>
+              <div class="app-capture app-branded-capture">
+                <div class="demo-phone-header">
+                  <div class="demo-app-brand">
+                    <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="32" height="32" alt="">
+                    <strong>NSG Gölsental</strong>
+                  </div>
+                  <span class="demo-role"><small>Eltern</small></span>
+                </div>
+                <div class="app-shot shot-team">
+                  <img src="/verein/nsg-goelsental/assets/spielzeitapp-trainer-team.jpeg" width="706" height="1536" alt="U12-Teamansicht mit Spielerkarte und Kaderliste." loading="lazy" decoding="async">
+                  <nav class="demo-phone-nav" aria-label="Ansicht in der Handyvorschau wählen">
+                    <button type="button" data-demo-slide="0"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11l4-3Zm0 0V3m4 8 4.5-2m-6 6 3.5 4m-8.5-4-3.5 4M8 11 3.5 9"/></svg>News</button>
+                    <button type="button" data-demo-slide="1"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></svg>Termine</button>
+                    <button type="button" data-demo-slide="2" aria-current="true"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></svg>Team</button>
+                    <button type="button" data-demo-slide="3"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></svg>Live</button>
+                    <a href="#start" aria-label="Mehr zur SpielzeitApp"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mehr</a>
+                  </nav>
+                </div>
+              </div>
+            </article>
+            <article class="app-slide">
+              <div class="app-slide-copy">
+                <h3>Liveticker</h3>
+                <p>Verfolge Spielstand, Spielzeit und freigegebene Spielereignisse deiner Mannschaft.</p>
+                <p class="app-shot-role">SpielzeitApp · Elternvorschau</p>
+              </div>
+              <div class="app-capture app-branded-capture">
+                <div class="demo-phone-header">
+                  <div class="demo-app-brand">
+                    <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="32" height="32" alt="">
+                    <strong>NSG Gölsental</strong>
+                  </div>
+                  <span class="demo-role"><small>Eltern</small></span>
+                </div>
+                <div class="app-shot">
+                  <div class="live-parent-shot">
+                    <div class="live-score-crop">
+                      <img src="/verein/nsg-goelsental/assets/spielzeitapp-trainer-liveticker.png" width="1206" height="2622" alt="Spielstand im Liveticker. SPG Rohrbach führt mit 2:1 gegen ASK Loosdorf." loading="lazy" decoding="async">
+                      <time class="live-clock" datetime="PT18M56S" aria-label="Spielzeit 18 Minuten und 56 Sekunden">18:56</time>
+                    </div>
+                    <div class="live-menu-crop">
+                      <img src="/verein/nsg-goelsental/assets/spielzeitapp-trainer-liveticker.png" width="1206" height="2622" alt="Übersicht, Aufstellung, Liveticker und Statistik." loading="lazy" decoding="async">
+                    </div>
+                    <section class="live-events" aria-label="Spielverlauf im Demo-Spiel">
+                      <h4>Spielverlauf · Demo</h4>
+                      <ol role="list">
+                        <li><span>17′</span><strong>2:1</strong> Tor Rohrbach · Elias F.</li>
+                        <li><span>14′</span>Wechsel · Tim P. für Jonas W.</li>
+                        <li><span>9′</span><strong>1:1</strong> Tor Loosdorf</li>
+                        <li><span>4′</span><strong>1:0</strong> Tor Rohrbach · Noah K.</li>
+                      </ol>
+                    </section>
+                    <div class="live-nav-crop" aria-hidden="true">
+                      <img src="/verein/nsg-goelsental/assets/spielzeitapp-trainer-liveticker.png" width="1206" height="2622" alt="" loading="lazy" decoding="async">
+                    </div>
+                  </div>
+                  <nav class="demo-phone-nav" aria-label="Ansicht in der Handyvorschau wählen">
+                    <button type="button" data-demo-slide="0"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11l4-3Zm0 0V3m4 8 4.5-2m-6 6 3.5 4m-8.5-4-3.5 4M8 11 3.5 9"/></svg>News</button>
+                    <button type="button" data-demo-slide="1"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></svg>Termine</button>
+                    <button type="button" data-demo-slide="2"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></svg>Team</button>
+                    <button type="button" data-demo-slide="3" aria-current="true"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></svg>Live</button>
+                    <a href="#start" aria-label="Mehr zur SpielzeitApp"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mehr</a>
+                  </nav>
+                </div>
+              </div>
+            </article>
+            <article class="app-slide" id="app-ergebnis">
+              <div class="app-slide-copy">
+                <h3>Spielergebnis</h3>
+                <p>Endstand, Torschützen und freigegebene Spielvideos auf einen Blick.</p>
+                <p class="app-shot-role">SpielzeitApp · Elternvorschau mit Demo-Torschützen</p>
+              </div>
+              <div class="app-capture app-branded-capture">
+                <div class="demo-phone-header">
+                  <div class="demo-app-brand">
+                    <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="32" height="32" alt="">
+                    <strong>NSG Gölsental</strong>
+                  </div>
+                  <span class="demo-role"><small>Eltern</small></span>
+                </div>
+                <div class="app-shot">
+                  <div class="result-preview" id="ergebnis-vorschau">
+                    <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-ergebnis.jpeg" width="706" height="1536" alt="Spielergebnis in der Elternansicht. Die U12 der SPG Rohrbach gewinnt 5:4 gegen ASK Loosdorf. Die Karte zeigt Torschützen und Spielort." loading="lazy" decoding="async">
+                    <p class="demo-scorers" aria-label="Demo-Torschützen">
+                      <span><strong>Noah Kramer</strong> · 13′</span><span><strong>Elias Fischer</strong> · 34′, 37′, 39′</span><span><strong>Lena Mayer</strong> · 50′</span>
+                    </p>
+                    <button class="result-live-tile" type="button" data-demo-slide="3" aria-label="Liveticker anzeigen"></button>
+                    <button class="result-video-tile" type="button" aria-controls="videos-vorschau" hidden>
+                      <svg class="demo-icon" aria-hidden="true"><use href="#benefit-video"></use></svg>
+                      <span><strong>Videos</strong><small>Highlights</small></span>
+                    </button>
+                  </div>
+                  <div class="result-preview" id="videos-vorschau" hidden>
+                    <img src="/verein/nsg-goelsental/assets/spielzeitapp-eltern-spielvideos.jpeg" width="706" height="1536" alt="Spielübersicht in der Elternansicht mit dem Menüpunkt Videos für Highlights, Spielszenen und Analyse." loading="lazy" decoding="async">
+                    <p class="demo-scorers video-demo-scorers" aria-label="Demo-Torschützen">
+                      <span><strong>Elias Fischer</strong> · 18′</span><span><strong>Noah Kramer</strong> · 41′</span><span><strong>Jonas Wagner</strong> · 43′</span>
+                    </p>
+                    <button class="result-video-back" type="button" aria-controls="ergebnis-vorschau">‹ Zum Ergebnis</button>
+                  </div>
+                  <nav class="demo-phone-nav" aria-label="Ansicht in der Handyvorschau wählen">
+                    <button type="button" data-demo-slide="0"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.5 4h-5L8 11l4-3Zm0 0V3m4 8 4.5-2m-6 6 3.5 4m-8.5-4-3.5 4M8 11 3.5 9"/></svg>News</button>
+                    <button type="button" data-demo-slide="1"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h1"/></svg>Termine</button>
+                    <button type="button" data-demo-slide="2"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1M6.5 7a2.5 2.5 0 0 0 0 5M17.5 7a2.5 2.5 0 0 1 0 5M3 17a4 4 0 0 1 2-3m16 3a4 4 0 0 0-2-3"/></svg>Team</button>
+                    <button type="button" data-demo-slide="3"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4m8.4-8.4a6 6 0 0 1 0 8.4M4.6 4.6a10.5 10.5 0 0 0 0 14.8m14.8-14.8a10.5 10.5 0 0 1 0 14.8"/></svg>Live</button>
+                    <a href="#start" aria-label="Mehr zur SpielzeitApp"><svg class="demo-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>Mehr</a>
+                  </nav>
+                </div>
+              </div>
+            </article>
+          </div>
+          <div class="carousel-controls" hidden>
+            <p class="carousel-count" aria-live="polite">1 von 5</p>
+            <span class="carousel-hint">Wischen oder blättern</span>
+            <button type="button" class="carousel-prev" aria-label="Vorherige Ansicht" aria-controls="app-ansichten" disabled>‹</button>
+            <button type="button" class="carousel-next" aria-label="Nächste Ansicht" aria-controls="app-ansichten">›</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="start-section" id="start" aria-labelledby="start-titel">
+      <div class="wrap section">
+        <div class="heading"><h2 id="start-titel">So bist du dabei.</h2></div>
+        <ol class="start-grid" role="list">
+          <li class="card">
+            <span class="start-number" aria-hidden="true">01</span>
+            <h3>Registrieren</h3>
+            <p>Erstelle dein kostenloses SpielzeitApp-Konto für die NSG-App.</p>
+            <div class="start-action">
+              <a class="button primary" href="https://spielzeitapp.at/register?brand=nsg" target="_top">Jetzt registrieren</a>
+              <p>Schon ein Konto? <a class="start-login" href="https://spielzeitapp.at/login?brand=nsg" target="_top">NSG-App öffnen</a></p>
+            </div>
+          </li>
+          <li class="card">
+            <span class="start-number" aria-hidden="true">02</span>
+            <h3>Rolle auswählen</h3>
+            <p>In der App wählst du deine Rolle als Elternteil, Fan oder Spieler. Dein Trainerteam kann dir bei Bedarf einen Einladungslink zur Mannschaft schicken.</p>
+          </li>
+          <li class="card">
+            <span class="start-number" aria-hidden="true">03</span>
+            <h3>Im Teamalltag loslegen</h3>
+            <p>Sieh nach, wann und wo dein Team spielt, sag zu oder ab und organisiere Fahrgemeinschaften.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="matchday-close" aria-labelledby="spieltag-abschluss">
+      <a class="matchday-scene" href="#app-einblicke" data-open-result aria-label="Ergebnisansicht in der SpielzeitApp ansehen">
+        <img class="matchday-photo" src="/verein/nsg-goelsental/assets/original-spieltag-abschluss.webp" width="706" height="530" alt="Eltern jubeln gemeinsam am Spielfeldrand. Daneben zeigt die SpielzeitApp den Endstand 5:4 für Rohrbach gegen Loosdorf." loading="lazy" decoding="async">
+      </a>
+      <div class="wrap section matchday-copy">
+        <p class="eyebrow">Stell dir euren nächsten Spieltag vor</p>
+        <h2 id="spieltag-abschluss">Dein Team bleibt<br>verbunden.</h2>
+        <p>Der Treffpunkt steht und die Rückmeldungen sind da. Am Sportplatz fiebert ihr gemeinsam mit. Eltern, Geschwister, Oma, Opa und Freunde können den Spieltag auch von daheim verfolgen.</p>
+        <ol>
+          <li>Tore, Wechsel und den Spielstand live mitverfolgen.</li>
+          <li>Freigegebene Fotos, Feedposts und Highlights mit Familie und Freunden teilen, auch im WhatsApp-Status.</li>
+          <li>Die schönsten Mannschaftsmomente später in der Chronik wiederfinden.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="club-model" id="verein" aria-labelledby="verein-titel">
+      <div class="wrap section">
+        <div class="heading">
+          <h2 id="verein-titel">Dabei sein. Nachwuchs stärken.</h2>
+          <p>Mit Basis organisierst du den Alltag in deinem Team. Mit dem geplanten NSG-Fanpass kannst du alle teilnehmenden NSG-Teams verfolgen und unseren Nachwuchs unterstützen.</p>
+        </div>
+        <div class="club-grid">
+          <article class="card club-card offer">
+            <h3>NSG Basis</h3>
+            <p class="offer-price">Kostenlos</p>
+            <p class="offer-scope">Dein Team</p>
+            <ul class="check-list" role="list">
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-calendar"></use></svg>Termine, Treffpunkte und Änderungen fürs eigene Team</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-calendar-add"></use></svg>Spielplan deines Teams herunterladen</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-reply"></use></svg>Direkt zu Training, Spiel oder Turnier zu- und absagen</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-navigation"></use></svg>Vom Termin direkt zum Sportplatz navigieren</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-car"></use></svg>Fahrgemeinschaften im eigenen Team organisieren</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-message"></use></svg>Nachrichten aus deinem Team</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-bell"></use></svg>Push-Mitteilungen für wichtige Teaminfos und Änderungen</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-video"></use></svg>Freigegebene Spielvideos deines Teams ansehen</li>
+            </ul>
+            <div class="goodie market-entry">
+              <h4><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-shirt"></use></svg>Vereinsmarkt &amp; Teamshop</h4>
+              <p>Gebrauchte Fußballschuhe und Vereinskleidung finden, anbieten oder einen Tausch vereinbaren. Im Teamshop findest du neue Teamkleidung und Fanartikel.</p>
+              <p class="market-access">Stöbern geht ohne Anmeldung. Für Inserate und Nachrichten brauchst du ein Vereinskonto.</p>
+              <a class="button primary market-browse" href="https://spielzeitapp.at/vereinsmarkt/9c7a8741-6e73-42d5-88d8-46ce5217e8cd" target="_top">Im Vereinsmarkt stöbern</a>
+            </div>
+          </article>
+          <article class="card club-card support offer" id="unterstuetzen">
+            <h3>NSG-Fanpass</h3>
+            <p class="offer-note">In Vorbereitung</p>
+            <p class="offer-price">30 Tage gratis <span>Danach auf Wunsch 29 € pro Jahr</span></p>
+            <p class="offer-scope">Alle teilnehmenden NSG-Teams</p>
+            <ul class="check-list" role="list">
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-news"></use></svg>Newsfeed mit freigegebenen Vereins- und Teambeiträgen</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-live"></use></svg>Freigegebene Liveticker und Ergebnisse der NSG-Teams</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-team"></use></svg>Spielpläne und freigegebene Infos aller teilnehmenden Teams</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-video"></use></svg>Freigegebene Video-Highlights aus den teilnehmenden Teams (geplant)</li>
+              <li><svg class="benefit-icon" aria-hidden="true"><use href="#benefit-heart"></use></svg>Ein Teil des Beitrags soll die NSG-Nachwuchsarbeit unterstützen</li>
+            </ul>
+            <div class="goodie">
+              <h4>Ein kleines Dankeschön</h4>
+              <p>Als Dankeschön für den Jahresbeitrag ist ein digitales Teamfoto zum Saisonende angedacht.</p>
+            </div>
+          </article>
+        </div>
+        <p class="offer-note">Private Teamnachrichten, Zu- und Absagen und interne Kaderinfos sind den jeweils berechtigten Personen vorbehalten. Der öffentliche NSG-Kalender bleibt frei zugänglich.</p>
+        <div class="team-note value-note">
+          <h3>Was hat die NSG davon?</h3>
+          <p>Termine und Rückmeldungen an einem Ort sparen den Trainerteams Nachfragen. Fans finden leichter zum nächsten Spiel. Ein möglicher Förderbeitrag könnte zusätzlich Trainingsmaterial oder Turnierteilnahmen finanzieren.</p>
+        </div>
+      </div>
+    </section>
+    <section class="closing-section" aria-labelledby="app-holen-titel">
+      <div class="wrap">
+        <div class="matchday-cta">
+          <div class="matchday-cta-brand">
+            <img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="56" height="56" alt="" loading="lazy" decoding="async">
+            <div>
+              <h2 id="app-holen-titel">Hol dir die NSG-App</h2>
+              <p>Powered by SpielzeitApp</p>
+            </div>
+          </div>
+          <div class="matchday-cta-actions">
+            <a class="button primary" href="https://spielzeitapp.at/login?brand=nsg" target="_top">NSG-App öffnen</a>
+            <a class="button secondary" href="https://spielzeitapp.at/register?brand=nsg" target="_top">Registrieren</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <div class="brand"><img src="/verein/nsg-goelsental/assets/nsg-goelsental.png" width="42" height="42" alt=""><span>NSG Gölsental</span></div>
+      <a href="https://nsggoelsental.at/#/">Zur NSG-Homepage</a>
+      <a href="/verein/nsg-goelsental/impressum.html">Impressum SpielzeitApp</a>
+    </div>
+  </footer>
+</body>
+</html>
