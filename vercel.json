@@ -166,6 +166,14 @@
   ],
   "rewrites": [
     {
+      "source": "/verein/nsg-goelsental",
+      "destination": "/verein/nsg-goelsental/index.html"
+    },
+    {
+      "source": "/verein/nsg-goelsental/vereinsmarkt",
+      "destination": "/verein/nsg-goelsental/vereinsmarkt/index.html"
+    },
+    {
       "source": "/vereinsmarkt-manager",
       "destination": "/vereinsmarkt-manager.html"
     },

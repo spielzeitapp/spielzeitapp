@@ -30,10 +30,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="SpielzeitApp" />
     <script>
-      // Select Demo installation metadata before React and the install sheet load.
+      // Select branded installation metadata before React and the install sheet load.
       (function() {
         var path = window.location.pathname;
-        if (path === '/demo' || path.indexOf('/demo/') === 0) {
+        var isNsgAuth = /^\/(login|register)\/?$/.test(path)
+          && new URLSearchParams(window.location.search).get('brand') === 'nsg';
+        if (isNsgAuth) {
+          document.querySelector('link[rel="manifest"]').setAttribute('href', '/verein/nsg-goelsental/manifest.webmanifest');
+          document.querySelector('link[rel="apple-touch-icon"]').setAttribute('href', '/verein/nsg-goelsental/icon-180.png');
+          document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', 'NSG App');
+          document.title = 'NSG App';
+        } else if (path === '/demo' || path.indexOf('/demo/') === 0) {
           document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest-demo.json');
           document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', 'Spielzeit Demo');
           document.title = 'SpielzeitApp Demo';
