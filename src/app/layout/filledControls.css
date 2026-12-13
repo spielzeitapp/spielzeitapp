@@ -6,7 +6,6 @@ html[data-app-appearance="dark"] {
 
 /* Shared actions plus legacy, rounded controls with a button surface. */
 html[data-app-appearance="dark"] :is(
-  .app-header-actions :is(a, button).rounded-full,
   .mehr-hub-menu .sz-club-surface--quiet,
   .sz-club-schedule-toolbar-action,
   .sz-club-schedule-filter-track button,
@@ -39,7 +38,11 @@ html[data-app-appearance="dark"] :is(
   :is(a, button, summary)[class*="rounded"]:is([class~="border"], [class~="!border"]):not(
     [class~="border-0"], [class~="!border-0"], [class~="bg-transparent"]
   )
-):not(.sz-club-showcase-card, .sz-club-status-action, [role="switch"]) {
+):not(.sz-club-showcase-card, .sz-club-status-action, [role="switch"]):not(:where(
+  .app-header-actions *,
+  [data-app-bottom-nav] *,
+  .manager-roster-mobile-list .sz-club-list-card
+)) {
   border: 0 !important;
   background: var(--filled-control-background, linear-gradient(
     120deg, rgb(var(--club-primary-rgb) / 0.26), transparent
@@ -59,7 +62,6 @@ html[data-app-appearance="dark"] :is(
   [data-ui-tab][data-active="true"],
   button[aria-pressed="true"],
   .team-page-squad-tools button[aria-expanded="true"],
-  [data-app-bottom-nav] a[aria-current="page"],
   nav[aria-label="Tablet Navigation"] a[aria-current="page"],
   .hall-match-primary,
   .hall-custom-duration
@@ -129,7 +131,7 @@ html[data-app-appearance="dark"] :is(
   [data-filled-match-center],
   [data-filled-match-center] > article,
   [data-filled-match-center] [aria-label="Countdown"]
-) {
+):not(:where(.manager-roster-mobile-list .sz-club-list-card)) {
   border-color: transparent !important;
   box-shadow: none !important;
 }
@@ -153,31 +155,6 @@ html[data-app-appearance="dark"] .mehr-hub-menu .sz-club-surface--quiet {
 
 html[data-app-appearance="dark"] .sz-club-schedule-chevron {
   border-radius: 12px;
-}
-
-html[data-app-appearance="dark"] [data-app-bottom-nav] > div {
-  border: 0;
-  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.45);
-  background: linear-gradient(180deg, rgb(var(--club-primary-rgb) / 0.26), transparent 85%),
-    var(--filled-controls-base) !important;
-}
-
-html[data-app-appearance="dark"] [data-app-bottom-nav] > div > div[aria-hidden] {
-  display: none;
-}
-
-html[data-app-appearance="dark"] [data-app-bottom-nav] a {
-  border-radius: 14px;
-  min-height: 56px;
-}
-
-html[data-app-appearance="dark"] [data-app-bottom-nav] a[aria-current="page"] {
-  background: var(--filled-control-background) var(--filled-control-base, var(--filled-controls-base));
-  color: #fff;
-}
-
-html[data-app-appearance="dark"] [data-app-bottom-nav] a > span:last-child[aria-hidden] {
-  display: none;
 }
 
 html[data-app-appearance="dark"] :is(
