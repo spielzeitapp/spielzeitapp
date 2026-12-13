@@ -14,6 +14,7 @@ export const ProfileCompactHeader: React.FC<Props> = ({ title, titleId, onBack, 
     <button
       type="button"
       onClick={onBack}
+      data-filled-control="secondary"
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/10"
       aria-label={backLabel}
     >

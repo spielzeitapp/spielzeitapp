@@ -412,6 +412,7 @@ export const TeamSchedulePage: React.FC = () => {
     >
       <Link
         to={`${basePath}/home`}
+        data-filled-control="back"
         className="inline-flex items-center gap-1 text-sm font-medium text-white/65 hover:text-white"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden />
