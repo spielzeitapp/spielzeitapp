@@ -41,22 +41,26 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
 }
 .hero-visual {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 28%;
   width: min(100%, 960px);
   margin-inline: auto;
-  background: #070708;
 }
 .hero-photo { display: block; width: 100%; height: auto; }
-.hero-app-link { display: grid; place-items: center; min-width: 0; }
-.hero-app-link:focus-visible { outline-offset: -4px; }
+.hero-app-link {
+  position: absolute;
+  top: 50%;
+  right: 2%;
+  display: block;
+  width: min(18%, 172px);
+  transform: translateY(-50%);
+  border-radius: 12% / 7%;
+  box-shadow: 0 6px 16px #0008;
+}
 .hero-app-phone {
   position: relative;
   display: block;
-  width: min(83%, 202px);
   aspect-ratio: 374 / 664;
   overflow: hidden;
-  border-radius: 12% / 7%;
+  border-radius: inherit;
 }
 .hero-app-phone img {
   /* Frame the dark phone mockup from the original market poster. */
