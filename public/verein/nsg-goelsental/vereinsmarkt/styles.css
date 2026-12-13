@@ -83,6 +83,7 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
 .hero-copy { max-width: 760px; padding-block: clamp(20px, 4vw, 36px); }
 .hero-copy h1 { font-size: clamp(2.35rem, 6vw, 4.25rem); }
 .hero-copy h1 span { color: #ff3844; }
+.hero-title-break { display: none; }
 .hero-copy > p { max-width: 58ch; margin-top: 12px; color: #f1e7eb; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .button {
@@ -241,5 +242,7 @@ footer { border-top: 1px solid #343438; }
 }
 
 @media (max-width: 575px) {
+  .hero-copy h1 { font-size: clamp(2.4rem, 11.8vw, 3rem); }
+  .hero-title-break { display: inline; }
   .preview-grid { grid-template-columns: 1fr; }
 }
