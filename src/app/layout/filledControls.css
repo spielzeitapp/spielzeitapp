@@ -6,7 +6,7 @@ html[data-app-appearance="dark"] [data-app-filled-controls] {
 
 html[data-app-appearance="dark"] [data-app-filled-controls] :is(
   .app-header-actions :is(a, button).rounded-full,
-  .mehr-hub-menu :is(a, button).sz-club-surface--quiet,
+  .mehr-hub-menu .sz-club-surface--quiet,
   .schedule-page .sz-club-schedule-toolbar-action,
   .schedule-page .sz-club-schedule-filter-track button,
   .team-page-tabs [data-ui-tab],
@@ -48,7 +48,7 @@ html[data-app-appearance="dark"] [data-app-filled-controls] :is(
 }
 
 html[data-app-appearance="dark"] [data-app-filled-controls] :is(
-  .schedule-page .sz-club-schedule-hero-card,
+  .schedule-page :is(.sz-club-schedule-hero-card, .sz-club-schedule-list-card),
   .team-page .sz-club-showcase-card,
   [data-filled-match-center],
   [data-filled-match-center] > article,
@@ -64,13 +64,13 @@ html[data-app-appearance="dark"] [data-app-filled-controls] [data-filled-match-c
 }
 
 html[data-app-appearance="dark"] [data-app-filled-controls] :is(
-  .mehr-hub-menu :is(a, button).sz-club-surface--quiet,
+  .mehr-hub-menu .sz-club-surface--quiet,
   [data-filled-match-center] [data-filled-control]
 ) {
   border-radius: 13px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] .mehr-hub-menu :is(a, button).sz-club-surface--quiet {
+html[data-app-appearance="dark"] [data-app-filled-controls] .mehr-hub-menu .sz-club-surface--quiet {
   width: 100%;
   min-height: 48px;
 }
