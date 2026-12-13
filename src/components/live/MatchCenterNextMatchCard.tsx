@@ -75,7 +75,7 @@ export function MatchCenterNextMatchCard({ event, ourTeamName, now }: Props) {
   const matchLabel = getMatchTypeLabel(event.match_type ?? event.type);
 
   return (
-    <article className="sz-club-schedule-hero-card relative overflow-hidden rounded-[22px] border shadow-[0_0_32px_rgba(220,38,38,0.13),0_16px_48px_rgba(0,0,0,0.55)]">
+    <article data-filled-match-center className="sz-club-schedule-hero-card relative overflow-hidden rounded-[22px] border shadow-[0_0_32px_rgba(220,38,38,0.13),0_16px_48px_rgba(0,0,0,0.55)]">
       <div className="sz-club-schedule-hero-backdrop pointer-events-none absolute inset-0" aria-hidden />
       <div className="relative border-b border-[rgb(var(--club-border-rgb)/0.16)] bg-black/35 px-4 py-3 backdrop-blur-sm">
         <p className="text-[12px] font-black uppercase tracking-[0.22em] text-red-300/90">
@@ -137,6 +137,7 @@ export function MatchCenterNextMatchCard({ event, ourTeamName, now }: Props) {
 
           <Link
             to={`/app/events/${event.id}`}
+            data-filled-control="primary"
             className={`${dsPrimaryCtaClass()} mt-3 inline-flex min-h-[46px] w-full touch-manipulation items-center justify-center px-4 py-2.5 text-[15px] font-black`}
           >
             Zum Spiel
