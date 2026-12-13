@@ -166,6 +166,8 @@ export const LoginPage: React.FC = () => {
   const managerLogin = location.pathname === '/manager/login' ||
     Boolean(nextSafe?.startsWith('/manager') || safeFromState?.startsWith('/manager'));
 
+  const showHomeScreenGuide = !market && !tournamentReturnTo && !isUscLogin && !isManagerLogin && !isParentInviteFlow;
+  const nsgBrand = location.pathname === '/login' && searchParams.get('brand') === 'nsg';
   const playerLoginEnabled = isPlayerQrAccessEnabled();
   const lockedInviteEmail = useMemo(() => {
     if (market?.manager || parentInviteDismissed) return '';
@@ -525,7 +527,7 @@ export const LoginPage: React.FC = () => {
           ) : null}
         </div>
         {market&&<div className="market-auth-footer"><MarketLegalLinks/><p>{market.manager?'Manager-Zugang erhältst du von deinem Vereinsadmin.':'Stöbern geht auch ohne Anmeldung.'}</p></div>}
-        {!market && !isUscLogin && !isManagerLogin && !isParentInviteFlow && <HomeScreenGuide compact nsg={nsgBrand} />}
+        {showHomeScreenGuide && <HomeScreenGuide compact nsg={nsgBrand} />}
         {isUscLogin ? <UscAuthFooter/> : null}
       </div>
     </div>
