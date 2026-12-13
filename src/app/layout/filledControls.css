@@ -1,45 +1,118 @@
-/* The TEST night palette uses club colors over a dark base, including nested club cards. */
-html[data-app-appearance="dark"] [data-app-filled-controls] {
+/* AppAppearanceSync limits this skin to TEST app and demo routes, including portal dialogs. */
+html[data-app-appearance="dark"] {
   --filled-controls-base: #161015;
   --filled-controls-track: #190f14;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+/* Shared actions plus legacy, rounded controls with a button surface. */
+html[data-app-appearance="dark"] :is(
   .app-header-actions :is(a, button).rounded-full,
   .mehr-hub-menu .sz-club-surface--quiet,
-  .schedule-page .sz-club-schedule-toolbar-action,
-  .schedule-page .sz-club-schedule-filter-track button,
-  .team-page-tabs [data-ui-tab],
+  .sz-club-schedule-toolbar-action,
+  .sz-club-schedule-filter-track button,
+  [data-ui-tab],
   .team-page-squad-tools > :is(button, label),
   [data-filled-match-center] nav a,
-  [data-filled-control]
-) {
+  [data-filled-control],
+  [data-ui-button],
+  [data-ui-app-button],
+  .sz-club-event-action,
+  .sz-club-primary,
+  .sz-club-secondary,
+  .sz-club-schedule-chevron,
+  .modalClose,
+  .hall-training-modal :is(
+    .hall-match-button,
+    .hall-match-goal-button,
+    .hall-roster-action,
+    .hall-roster-choice,
+    .hall-roster-icon,
+    .hall-team-option,
+    .hall-custom-duration,
+    .hall-sound-round,
+    .hall-duration-presets button,
+    .hall-duration-fields > button,
+    .hall-duration-stepper > button,
+    .hall-player-chips button,
+    .hall-scorer-options button
+  ),
+  :is(a, button, summary)[class*="rounded"]:is([class~="border"], [class~="!border"]):not(
+    [class~="border-0"], [class~="!border-0"], [class~="bg-transparent"]
+  )
+):not(.sz-club-showcase-card, .sz-club-status-action, [role="switch"]) {
   border: 0 !important;
-  background: linear-gradient(120deg, rgb(var(--club-primary-rgb) / 0.26), transparent 100%),
-    var(--filled-controls-base) !important;
+  background: var(--filled-control-background, linear-gradient(
+    120deg, rgb(var(--club-primary-rgb) / 0.26), transparent
+  )) var(--filled-control-base, var(--filled-controls-base)) !important;
   box-shadow: none !important;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+/* Only controls with a filled surface use this selection color. */
+html[data-app-appearance="dark"] :is(
+  .sz-club-primary,
+  .sz-club-tab-active,
+  .sz-club-schedule-filter-active,
+  .sz-club-schedule-chevron,
+  [data-ui-button="default"],
+  [data-ui-app-button="primary"],
   [data-filled-control="primary"],
-  .schedule-page .sz-club-primary,
-  .schedule-page .sz-club-schedule-chevron,
-  .schedule-page .sz-club-schedule-filter-active,
-  .team-page-tabs [data-ui-tab][data-active="true"],
+  [data-ui-tab][data-active="true"],
+  button[aria-pressed="true"],
   .team-page-squad-tools button[aria-expanded="true"],
-  [data-app-bottom-nav] a[aria-current="page"]
+  [data-app-bottom-nav] a[aria-current="page"],
+  nav[aria-label="Tablet Navigation"] a[aria-current="page"],
+  .hall-match-primary,
+  .hall-custom-duration
 ) {
-  border: 0 !important;
-  background: linear-gradient(115deg, rgb(var(--club-accent-rgb) / 0.45), rgb(var(--club-primary-rgb) / 0.38)),
-    #260f17 !important;
-  box-shadow: none !important;
-  color: #fff;
+  --filled-control-base: #260f17;
+  --filled-control-background: linear-gradient(
+    115deg, rgb(var(--club-accent-rgb) / 0.45), rgb(var(--club-primary-rgb) / 0.38)
+  );
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
-  .schedule-page .sz-club-schedule-filter-track,
+html[data-app-appearance="dark"] :is(
+  [data-ui-app-button="success"],
+  button:is([class^="bg-emerald-"], [class*=" bg-emerald-"]),
+  button:is([class^="bg-green-"], [class*=" bg-green-"]),
+  button.sz-club-list-card[class*="border-emerald-"]
+) {
+  --filled-control-background: linear-gradient(120deg, rgb(23 104 73 / 0.72), rgb(13 44 31 / 0.65));
+}
+
+html[data-app-appearance="dark"] :is(
+  [data-ui-app-button="danger"],
+  [data-filled-control="danger"],
+  .sz-club-event-action--danger
+) {
+  --filled-control-background: linear-gradient(120deg, rgb(136 32 48 / 0.63), rgb(58 17 26 / 0.55));
+  color: #ffb6c0;
+}
+
+html[data-app-appearance="dark"] :is(
+  .hall-match-goal-button,
+  .hall-team-option.is-selected,
+  .hall-player-chips button[aria-pressed="true"]
+) {
+  --filled-control-background: linear-gradient(120deg, color-mix(in srgb, var(--team-color) 25%, transparent), transparent);
+}
+
+html[data-app-appearance="dark"] .notifications-page [data-filled-control="danger"] {
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: 10px;
+}
+
+/* Attendance buttons already use distinct backgrounds for the status they represent. */
+html[data-app-appearance="dark"] :is(.sz-club-status-action, button[role="switch"]) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-app-appearance="dark"] :is(
+  .sz-club-schedule-filter-track,
   .team-page-tabs,
-  .team-page-tabs [data-ui-tab-track]
+  [data-ui-tab-track],
+  .sz-club-tab-track
 ) {
   border: 0;
   background: var(--filled-controls-track);
@@ -47,61 +120,71 @@ html[data-app-appearance="dark"] [data-app-filled-controls] :is(
   gap: 4px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
-  .schedule-page :is(.sz-club-schedule-hero-card, .sz-club-schedule-list-card),
-  .team-page .sz-club-showcase-card,
+/* Keep image treatment, countdown, and informational status tones. */
+html[data-app-appearance="dark"] :is(
+  .sz-club-schedule-hero-card,
+  .sz-club-list-card,
+  .sz-club-showcase-card,
+  [data-filled-surface],
   [data-filled-match-center],
   [data-filled-match-center] > article,
   [data-filled-match-center] [aria-label="Countdown"]
 ) {
-  border-color: transparent;
-  box-shadow: none;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] [data-filled-match-center] [aria-label="Countdown"] {
+html[data-app-appearance="dark"] [data-filled-match-center] [aria-label="Countdown"] {
   background: linear-gradient(150deg, rgb(var(--club-primary-rgb) / 0.32), transparent),
     var(--filled-controls-base);
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+html[data-app-appearance="dark"] :is(
   .mehr-hub-menu .sz-club-surface--quiet,
   [data-filled-match-center] [data-filled-control]
 ) {
   border-radius: 13px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] .mehr-hub-menu .sz-club-surface--quiet {
+html[data-app-appearance="dark"] .mehr-hub-menu .sz-club-surface--quiet {
   width: 100%;
   min-height: 48px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] .schedule-page .sz-club-schedule-chevron {
+html[data-app-appearance="dark"] .sz-club-schedule-chevron {
   border-radius: 12px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] > div {
+html[data-app-appearance="dark"] [data-app-bottom-nav] > div {
   border: 0;
   box-shadow: 0 -4px 18px rgb(0 0 0 / 0.45);
   background: linear-gradient(180deg, rgb(var(--club-primary-rgb) / 0.26), transparent 85%),
     var(--filled-controls-base) !important;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] > div > div[aria-hidden] {
+html[data-app-appearance="dark"] [data-app-bottom-nav] > div > div[aria-hidden] {
   display: none;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] a {
+html[data-app-appearance="dark"] [data-app-bottom-nav] a {
   border-radius: 14px;
   min-height: 56px;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] a > span:last-child[aria-hidden] {
+html[data-app-appearance="dark"] [data-app-bottom-nav] a[aria-current="page"] {
+  background: var(--filled-control-background) var(--filled-control-base, var(--filled-controls-base));
+  color: #fff;
+}
+
+html[data-app-appearance="dark"] [data-app-bottom-nav] a > span:last-child[aria-hidden] {
   display: none;
 }
 
-html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+html[data-app-appearance="dark"] :is(
   button:focus-visible,
   a:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
   .team-page-squad-tools label:focus-within
 ) {
   outline: 2px solid rgb(var(--club-accent-text-rgb));

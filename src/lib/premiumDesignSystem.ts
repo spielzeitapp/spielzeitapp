@@ -396,7 +396,7 @@ export function dsStatChipBoxClass(tone: DsChipTone): string {
 }
 
 const ACTION_BASE =
-  'h-10 min-w-0 rounded-[16px] border border-transparent px-3 text-[11px] font-semibold transition-[background,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50 sm:text-[12px]';
+  'sz-club-status-action h-10 min-w-0 rounded-[16px] border border-transparent px-3 text-[11px] font-semibold transition-[background,box-shadow] duration-150 disabled:cursor-default disabled:opacity-50 sm:text-[12px]';
 
 export function dsActionButtonClass(
   tone: 'absent' | 'sick' | 'injured' | 'external' | 'present',
@@ -670,7 +670,7 @@ export function dsPrimaryCtaClass(): string {
 
 export function dsSecondaryCtaClass(): string {
   return [
-    'inline-flex min-h-[44px] items-center justify-center rounded-[22px] border border-white/10',
+    'sz-club-secondary inline-flex min-h-[44px] items-center justify-center rounded-[22px] border border-white/10',
     'bg-[rgba(14,14,18,0.92)] text-[#F2F2F2]',
     'px-4 py-2.5 tracking-[0.01em]',
     dsButtonTextClass(),

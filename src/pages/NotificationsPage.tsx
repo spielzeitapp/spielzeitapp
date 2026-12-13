@@ -280,6 +280,7 @@ export const NotificationsPage: React.FC = () => {
                         void onItemClick(n);
                       }
                     }}
+                    data-filled-surface
                     role={interactive ? 'button' : undefined}
                     tabIndex={interactive ? 0 : undefined}
                   >
@@ -339,6 +340,7 @@ export const NotificationsPage: React.FC = () => {
                     <div className="mt-3 flex justify-end border-t border-white/[0.06] pt-2.5">
                       <button
                         type="button"
+                        data-filled-control="danger"
                         className="text-[11px] font-medium text-white/40 transition-colors hover:text-white/70"
                         onClick={(e) => void onDelete(e, n.id)}
                         aria-label="Nachricht löschen"

@@ -26,7 +26,6 @@ import {
 } from '../../lib/parentChildLink';
 import { resolvePendingParentInvitePath, hasOpenParentEmailInviteForMe, markPendingParentEmailInvite, readPendingParentEmailInviteFlag } from '../../lib/parentLinkInvites';
 import { supabase } from '../../lib/supabaseClient';
-import { isProductionApp } from '../../lib/appEnvironment';
 
 const ONBOARDING_EXEMPT_PATHS = [
   '/app/parent-onboarding',
@@ -329,7 +328,7 @@ export const InternalLayout: React.FC = () => {
     (sessionLoading || gateChecking);
 
   return (
-    <AppBackground filledControls={!isProductionApp() && /^\/(app|demo)\/(mehr|termine|team|live)$/.test(pathClean)}>
+    <AppBackground>
       {isTouchLayout || isDemo ? null : <TopNav />}
 
       <div className={`app app--internal min-h-screen bg-black text-white ${isTouchLayout ? 'app--touch' : ''} ${useTabletRail ? 'app--tablet-rail' : ''}`}>

@@ -118,6 +118,7 @@ function ActionChip({
     <button
       type="button"
       onClick={onClick}
+      data-filled-control={dangerTone ? 'danger' : undefined}
       className={`inline-flex min-w-0 shrink-0 items-center justify-center gap-2 text-center leading-tight touch-manipulation transition active:scale-[0.98] ${
         layout === 'grid'
           ? 'sz-club-event-action min-h-[56px] w-full rounded-[15px] border px-2 py-2.5 text-[14px] font-bold'
