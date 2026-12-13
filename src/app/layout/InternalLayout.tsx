@@ -368,7 +368,7 @@ export const InternalLayout: React.FC = () => {
       {isTouchLayout && !useTabletRail ? <BottomNav /> : null}
       {isTouchLayout && !isDemo ? <AppFab /> : null}
       {!isDemo ? <PushOnboardingPrompt /> : null}
-      {!isDemo && !blockContent && !isOnboardingExemptPath(location.pathname) ? <HomeScreenGuide /> : null}
+      {!isDemo && !blockContent && location.pathname !== '/app/mehr' && !isOnboardingExemptPath(location.pathname) ? <HomeScreenGuide /> : null}
     </AppBackground>
   );
 };

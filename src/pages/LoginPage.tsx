@@ -1,6 +1,7 @@
 import {MarketManagerSplash} from '../features/marketManager/MarketManagerSplash';
 import { marketAuthContext, marketAuthPath } from '../features/club/marketAuth';
 import { MarketAuthBrand } from '../features/club/MarketAuthBrand';
+import { HomeScreenGuide } from '../components/HomeScreenGuide';
 import { MarketLegalLinks } from '../features/club/MarketLegalLinks';
 import { authErrorMessage, clearRecoveredCaptchaError } from '../lib/authErrorMessage';
 import { managerComparisonHref } from '../lib/managerComparison';
@@ -524,6 +525,7 @@ export const LoginPage: React.FC = () => {
           ) : null}
         </div>
         {market&&<div className="market-auth-footer"><MarketLegalLinks/><p>{market.manager?'Manager-Zugang erhältst du von deinem Vereinsadmin.':'Stöbern geht auch ohne Anmeldung.'}</p></div>}
+        {!market && !isUscLogin && !isManagerLogin && !isParentInviteFlow && <HomeScreenGuide compact nsg={nsgBrand} />}
         {isUscLogin ? <UscAuthFooter/> : null}
       </div>
     </div>
