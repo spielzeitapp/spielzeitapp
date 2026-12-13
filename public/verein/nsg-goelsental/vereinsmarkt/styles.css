@@ -43,11 +43,18 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
   position: relative;
   width: min(100%, 960px);
   margin-inline: auto;
+  overflow: hidden;
 }
-.hero-photo { display: block; width: 100%; height: auto; }
+.hero-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: right bottom;
+  transform: scale(1.12);
+}
 .hero-app-link {
   position: absolute;
-  top: 50%;
+  top: 62%;
   right: 2%;
   display: block;
   width: min(18%, 172px);
