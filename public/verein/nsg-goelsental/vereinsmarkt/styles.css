@@ -157,6 +157,23 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
   overflow: hidden;
 }
 .device-display img { display: block; width: 100%; height: auto; margin-top: -21.4%; }
+.market-preview-capture { position: relative; margin-top: -21.4%; container-type: inline-size; }
+.market-preview-capture img { margin-top: 0; }
+.market-preview-listing-title {
+  position: absolute;
+  top: 84.42%;
+  left: 6.4%;
+  display: flex;
+  align-items: center;
+  width: 35%;
+  height: 2.4%;
+  background: #fff;
+  color: #17171b;
+  font-size: 3.4cqw;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
 .phone-screen { position: relative; width: min(100%, 300px); justify-self: center; }
 .phone-shop { width: min(74%, 224px); }
 .phone-shop .device-display { aspect-ratio: 1206 / 2100; }
