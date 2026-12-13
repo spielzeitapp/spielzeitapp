@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Camera, CalendarDays, CalendarRange, ChevronRight, Dumbbell, Music2, Link2, Settings, Smartphone, Users, Wrench } from 'lucide-react';
 import { useSession } from '../auth/useSession';
+import { HomeScreenGuide } from '../components/HomeScreenGuide';
 import { useUnreadCount } from '../hooks/useUnreadCount';
 import { supabase } from '../lib/supabaseClient';
 import { isHapticEnabled, setHapticEnabled, triggerHaptic } from '../lib/hapticFeedback';
@@ -546,7 +547,7 @@ export const MoreHubPage: React.FC = () => {
         </HubRowLink>
       </nav>
 
-      {isDemo ? <DemoHelpCard /> : null}
+      {isDemo ? <DemoHelpCard /> : <HomeScreenGuide manual />}
 
       <PremiumCard variant="subtle" showAmbientGlow={false}>
         <div className="flex items-center justify-between gap-3 text-[16px] font-semibold text-white">
