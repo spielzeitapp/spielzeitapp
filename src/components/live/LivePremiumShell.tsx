@@ -56,6 +56,7 @@ export function LiveScheduleCtaLink({ className }: { className?: string }) {
   return (
     <Link
       to={`${basePath}/termine`}
+      data-filled-control="primary"
       className={cn(
         dsPrimaryCtaClass(),
         'inline-flex min-h-[48px] touch-manipulation items-center justify-center px-5 py-3',

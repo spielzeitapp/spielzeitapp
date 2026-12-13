@@ -1,0 +1,109 @@
+/* The TEST night palette uses club colors over a dark base, including nested club cards. */
+html[data-app-appearance="dark"] [data-app-filled-controls] {
+  --filled-controls-base: #161015;
+  --filled-controls-track: #190f14;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  .app-header-actions :is(a, button).rounded-full,
+  .mehr-hub-menu .sz-club-surface--quiet,
+  .schedule-page .sz-club-schedule-toolbar-action,
+  .schedule-page .sz-club-schedule-filter-track button,
+  .team-page-tabs [data-ui-tab],
+  .team-page-squad-tools > :is(button, label),
+  [data-filled-match-center] nav a,
+  [data-filled-control]
+) {
+  border: 0 !important;
+  background: linear-gradient(120deg, rgb(var(--club-primary-rgb) / 0.26), transparent 100%),
+    var(--filled-controls-base) !important;
+  box-shadow: none !important;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  [data-filled-control="primary"],
+  .schedule-page .sz-club-primary,
+  .schedule-page .sz-club-schedule-chevron,
+  .schedule-page .sz-club-schedule-filter-active,
+  .team-page-tabs [data-ui-tab][data-active="true"],
+  .team-page-squad-tools button[aria-expanded="true"],
+  [data-app-bottom-nav] a[aria-current="page"]
+) {
+  border: 0 !important;
+  background: linear-gradient(115deg, rgb(var(--club-accent-rgb) / 0.45), rgb(var(--club-primary-rgb) / 0.38)),
+    #260f17 !important;
+  box-shadow: none !important;
+  color: #fff;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  .schedule-page .sz-club-schedule-filter-track,
+  .team-page-tabs,
+  .team-page-tabs [data-ui-tab-track]
+) {
+  border: 0;
+  background: var(--filled-controls-track);
+  box-shadow: none;
+  gap: 4px;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  .schedule-page :is(.sz-club-schedule-hero-card, .sz-club-schedule-list-card),
+  .team-page .sz-club-showcase-card,
+  [data-filled-match-center],
+  [data-filled-match-center] > article,
+  [data-filled-match-center] [aria-label="Countdown"]
+) {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] [data-filled-match-center] [aria-label="Countdown"] {
+  background: linear-gradient(150deg, rgb(var(--club-primary-rgb) / 0.32), transparent),
+    var(--filled-controls-base);
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  .mehr-hub-menu .sz-club-surface--quiet,
+  [data-filled-match-center] [data-filled-control]
+) {
+  border-radius: 13px;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] .mehr-hub-menu .sz-club-surface--quiet {
+  width: 100%;
+  min-height: 48px;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] .schedule-page .sz-club-schedule-chevron {
+  border-radius: 12px;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] > div {
+  border: 0;
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.45);
+  background: linear-gradient(180deg, rgb(var(--club-primary-rgb) / 0.26), transparent 85%),
+    var(--filled-controls-base) !important;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] > div > div[aria-hidden] {
+  display: none;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] a {
+  border-radius: 14px;
+  min-height: 56px;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] [data-app-bottom-nav] a > span:last-child[aria-hidden] {
+  display: none;
+}
+
+html[data-app-appearance="dark"] [data-app-filled-controls] :is(
+  button:focus-visible,
+  a:focus-visible,
+  .team-page-squad-tools label:focus-within
+) {
+  outline: 2px solid rgb(var(--club-accent-text-rgb));
+  outline-offset: 2px;
+}

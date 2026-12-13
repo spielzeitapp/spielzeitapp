@@ -999,7 +999,7 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
       {!isDemo && basePath !== "/manager" ? <TeamViewSwitcher /> : null}
       {canManagePlayers ? (
           <button type="button" disabled={teamPhotoLoadedSeasonId !== readTeamSeasonId || !activeTeamSeasonId || isHistoryReadOnly}
-            onClick={() => setPhotoEditorSeasonId(readTeamSeasonId)} aria-label="Mannschaftsfoto bearbeiten" title="Mannschaftsfoto bearbeiten" aria-haspopup="dialog" aria-expanded={photoEditorSeasonId === readTeamSeasonId}
+            onClick={() => setPhotoEditorSeasonId(readTeamSeasonId)} data-filled-control="secondary" aria-label="Mannschaftsfoto bearbeiten" title="Mannschaftsfoto bearbeiten" aria-haspopup="dialog" aria-expanded={photoEditorSeasonId === readTeamSeasonId}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/65 text-[rgb(var(--club-accent-text-rgb))] shadow-lg backdrop-blur-md disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--club-accent-rgb))]">
             <Camera className="h-5 w-5" aria-hidden />
           </button>
@@ -1151,7 +1151,7 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
       <GlassCard
         variant="subtle"
         showAmbientGlow={false}
-        className="sticky top-0 z-20 mx-3 !p-1 backdrop-blur-md sm:mx-0"
+        className="team-page-tabs sticky top-0 z-20 mx-3 !p-1 backdrop-blur-md sm:mx-0"
       >
         {tabsReady ? (
           <PremiumTabTrack className="min-w-0">
@@ -1184,7 +1184,7 @@ export const TeamPage: React.FC<{ rosterOnly?: boolean }> = ({ rosterOnly = fals
       <PremiumCard variant="subtle" showAmbientGlow={false} className="!rounded-none !border-0 !bg-transparent !p-0 !shadow-none sm:!rounded-3xl sm:!border sm:!bg-inherit sm:!p-5">
         <div className="flex min-w-0 items-center justify-between gap-2 px-3 sm:px-0">
           <h2 className="min-w-0 flex-1 font-black uppercase text-white" style={{ margin: 0, fontSize: "clamp(16px, 4.6vw, 20px)", lineHeight: 1.1, letterSpacing: "-0.025em", whiteSpace: "nowrap" }}>Unser Team</h2>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="team-page-squad-tools ml-auto flex shrink-0 items-center gap-1.5">
             {!isDemo && archivedTeamSeasons.length > 0 ? (
               <button type="button" aria-expanded={showSeasonArchive} aria-controls="team-season-archive" onClick={() => setShowSeasonArchive((open) => !open)} className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border ${showSeasonArchive ? "border-red-400/50 bg-red-500/15" : "border-white/15 bg-white/[0.06]"} text-white/85`} aria-label="Archiv: vergangene Saisonen ansehen" title="Archiv: vergangene Saisonen ansehen">
                 <Archive className="h-5 w-5 text-red-400" aria-hidden />

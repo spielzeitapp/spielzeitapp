@@ -234,6 +234,7 @@ export const LivePage: React.FC = () => {
         >
           {demo?.role === 'trainer' ? <Link
             to={`${basePath}/match-preparation?matchId=${encodeURIComponent(DEMO_MATCH_ID_LIVE)}`}
+            data-filled-control="primary"
             className={cn(
               dsPrimaryCtaClass(),
               'inline-flex min-h-[48px] touch-manipulation items-center justify-center px-5 py-3',

@@ -216,7 +216,7 @@ export function MatchCenterTournamentCard({
     : undefined;
 
   return (
-    <article style={club.style} className={hasTournamentStarted ? 'min-w-0 w-full' : 'relative overflow-hidden rounded-2xl border sz-club-surface sz-club-surface--quiet'}>
+    <article data-filled-match-center style={club.style} className={hasTournamentStarted ? 'min-w-0 w-full' : 'relative overflow-hidden rounded-2xl border sz-club-surface sz-club-surface--quiet'}>
       {!hasTournamentStarted ? (
         <TournamentCompactCard
           title={title}
@@ -328,13 +328,14 @@ export function MatchCenterTournamentCard({
 
         <Link
           to={tournamentHref}
+          data-filled-control="primary"
           className={`${dsPrimaryCtaClass()} mt-1.5 mb-1 inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center px-4 py-3 text-[14px] font-semibold`}
         >
           {liveDayMode === 'completed' ? 'Turnierergebnisse ansehen' : 'Turnierseite ansehen'}
         </Link>
 
         {!isFan && !hasTournamentStarted && !prepareAction ? (
-          <Link to={`/app/events/${event.id}`} className={`${dsSecondaryCtaClass()} mb-2 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-[13px] font-semibold`}>
+          <Link to={`/app/events/${event.id}`} data-filled-control="secondary" className={`${dsSecondaryCtaClass()} mb-2 inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-[13px] font-semibold`}>
             Zur Turniervorbereitung
           </Link>
         ) : null}
@@ -344,6 +345,7 @@ export function MatchCenterTournamentCard({
             type="button"
             disabled={planSyncBusy}
             onClick={onRefreshPlan}
+            data-filled-control="secondary"
             className={`${dsSecondaryCtaClass()} mb-[max(0.5rem,env(safe-area-inset-bottom,0px))] inline-flex min-h-[44px] w-full touch-manipulation items-center justify-center rounded-xl px-4 text-[13px] font-semibold disabled:opacity-60`}
           >
             {planSyncBusy ? 'Wird aktualisiert …' : 'Jetzt aktualisieren'}
