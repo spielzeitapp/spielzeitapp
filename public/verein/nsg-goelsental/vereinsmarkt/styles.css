@@ -18,7 +18,6 @@
 body { margin: 0; background: var(--bg); color: #fff; font: 1rem/1.6 system-ui, sans-serif; }
 h1, h2, h3, p, figure { margin: 0; }
 h1, h2, h3 { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; line-height: .99; text-transform: uppercase; }
-h1 { font-size: clamp(3rem, 6.35vw, 6.3rem); letter-spacing: -.012em; }
 h2 { font-size: clamp(2.4rem, 4.9vw, 4.15rem); }
 h3 { font-size: clamp(1.7rem, 3vw, 2.45rem); }
 a { color: inherit; text-underline-offset: .2em; }
@@ -40,35 +39,9 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
   background: radial-gradient(ellipse at 86% 85%, #340a0d, transparent 57%),
     repeating-linear-gradient(135deg, transparent 0 90px, #e1282f12 90px 92px), #080809;
 }
-.hero-inner { padding-block: clamp(24px, 4vw, 58px); }
-.hero h1 span { color: #ff3844; }
-.hero-copy > p { max-width: 40ch; margin-top: 18px; color: #f1e7eb; font-size: clamp(1rem, 2vw, 1.15rem); }
-.hero-copy .hero-note { margin-top: 10px; color: var(--muted); font-size: .9rem; }
-.hero-photo {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  background: #121214;
-}
-.hero-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 78%; }
-.hero-phone {
-  position: absolute;
-  right: 3%;
-  bottom: 6%;
-  width: min(22%, 236px);
-  display: block;
-}
-.hero-photo figcaption {
-  position: absolute;
-  left: 10px;
-  bottom: 8px;
-  padding: 2px 6px;
-  background: #151115;
-  color: #eee5e8;
-  border-radius: 4px;
-  font-size: .8rem;
-}
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.hero-poster { display: block; width: min(100%, 680px); height: auto; margin-inline: auto; }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-block: 16px 26px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .button {
   display: inline-flex;
   min-height: 48px;
@@ -181,10 +154,7 @@ footer { border-top: 1px solid #343438; }
   .wrap { width: calc(100% - 28px); }
   .header-inner { min-height: 65px; }
   .brand > img { width: 42px; height: auto; }
-  .hero-photo { aspect-ratio: 3 / 2; }
-  .hero-copy > p { margin-top: 12px; }
-  .actions { margin-top: 16px; }
-  .actions .button { width: 100%; }
+  .hero-actions .button { width: 100%; }
   .steps, .market-inner, .close-panel { grid-template-columns: 1fr; }
   .close-actions .button { width: 100%; }
 }
