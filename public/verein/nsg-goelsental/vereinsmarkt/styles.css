@@ -39,9 +39,14 @@ a:focus-visible { outline: 3px solid #e93459; outline-offset: 4px; }
   background: radial-gradient(ellipse at 86% 85%, #340a0d, transparent 57%),
     repeating-linear-gradient(135deg, transparent 0 90px, #e1282f12 90px 92px), #080809;
 }
-.hero-poster { display: block; width: min(100%, 680px); height: auto; margin-inline: auto; }
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-block: 16px 26px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero-visual { position: relative; width: min(100%, 960px); margin-inline: auto; }
+.hero-visual img { display: block; width: 100%; height: auto; }
+.hero-visual figcaption { position: absolute; bottom: 10px; left: 12px; padding: 2px 6px; border-radius: 4px; background: #151115; font-size: .85rem; }
+.hero-copy { max-width: 760px; padding-block: clamp(20px, 4vw, 36px); }
+.hero-copy h1 { font-size: clamp(2.35rem, 6vw, 4.25rem); }
+.hero-copy h1 span { color: #ff3844; }
+.hero-copy > p { max-width: 58ch; margin-top: 12px; color: #f1e7eb; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .button {
   display: inline-flex;
   min-height: 48px;
