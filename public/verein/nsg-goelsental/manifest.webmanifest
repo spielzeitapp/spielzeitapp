@@ -1,0 +1,14 @@
+{
+  "id": "/verein/nsg-goelsental",
+  "name": "NSG App",
+  "short_name": "NSG App",
+  "start_url": "/login?brand=nsg",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#131116",
+  "theme_color": "#131116",
+  "icons": [
+    { "src": "/verein/nsg-goelsental/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/verein/nsg-goelsental/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
