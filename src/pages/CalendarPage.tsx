@@ -642,12 +642,13 @@ export const CalendarPage: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(`${basePath}/termine`)}
+            data-filled-control="back"
             className="-ml-0.5 text-sm text-white/75 hover:text-white"
           >
             ← Termine
           </button>
           <h1 className="text-2xl font-bold text-white tracking-tight">Kalender</h1>
-          <div className="flex w-full max-w-md items-center rounded-lg border border-white/10 bg-black/30 p-1">
+          <div data-filled-tab-track className="flex w-full max-w-md items-center rounded-lg border border-white/10 bg-black/30 p-1">
             {([
               ['list', 'Liste'],
               ['week', 'Woche'],
@@ -656,6 +657,8 @@ export const CalendarPage: React.FC = () => {
               <button
                 key={key}
                 type="button"
+                data-filled-control="tab"
+                aria-pressed={view === key}
                 onClick={() => handleViewChange(key)}
                 className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded-md transition ${
                   view === key

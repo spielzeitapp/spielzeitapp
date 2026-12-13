@@ -92,11 +92,11 @@ export function ChampionshipScheduleFeedPostCard({
           <p className="schedule-poster-note">Zum Ausdrucken. Zum Teilen.</p>
         </div> : null}
         <div className="schedule-feed-actions">
-          <button type="button" disabled={pdfBusy} onClick={() => void downloadDemoPlan()} className="schedule-feed-download">
+          <button type="button" disabled={pdfBusy} onClick={() => void downloadDemoPlan()} data-filled-control="secondary" className="schedule-feed-download">
             <Download className="h-4 w-4 shrink-0" aria-hidden />
             {pdfBusy ? 'PDF wird erstellt…' : 'Spielplan herunterladen'}
           </button>
-          <Link to={deepLink} className="schedule-feed-link">Spielplan ansehen<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <Link to={deepLink} data-filled-control="primary" className="schedule-feed-link">Spielplan ansehen<ArrowRight className="h-4 w-4" aria-hidden /></Link>
           {pdfError ? <p role="alert" className="mt-2 text-sm text-red-300">{pdfError}</p> : null}
           <p className={`${FEED_TIMESTAMP_CLASS} mt-2`}>{whenLabel}</p>
         </div>
@@ -120,6 +120,7 @@ export function ChampionshipScheduleFeedPostCard({
           </button> : null}
           <Link
             to={deepLink}
+            data-filled-control="primary"
             className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3.5 text-[13px] font-semibold text-emerald-100"
           >
             Spielplan ansehen

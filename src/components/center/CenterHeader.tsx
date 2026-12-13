@@ -16,6 +16,7 @@ export function CenterHeader({ title, backLabel = 'Zurück zum Spielplan', backT
         <div className="relative mx-auto flex min-h-[48px] w-full max-w-2xl items-center justify-between gap-2 px-3 sm:px-4">
           <Link
             to={backTo}
+            data-filled-control="back"
             className="inline-flex min-h-[38px] items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 pr-3 text-[14px] font-semibold text-white/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] touch-manipulation hover:bg-white/[0.07] hover:text-white"
             aria-label={backLabel}
           >

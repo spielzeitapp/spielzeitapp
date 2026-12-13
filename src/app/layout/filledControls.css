@@ -1,7 +1,20 @@
 /* AppAppearanceSync limits this skin to TEST app and demo routes, including portal dialogs. */
 html[data-app-appearance="dark"] {
-  --filled-controls-base: #161015;
-  --filled-controls-track: #190f14;
+  --filled-controls-base: #0c0a0e;
+  --filled-controls-track: #110d11;
+  --filled-controls-rest: linear-gradient(160deg, #17131a, #0c0a0e);
+  --filled-controls-selected: linear-gradient(135deg, #651d29, #45151e);
+  --filled-controls-primary: #b9242c;
+  --filled-controls-mark: #e43c34;
+}
+
+/* Clubs with a configured palette keep their own accent. */
+html[data-app-appearance="dark"][data-club-theme="custom"] {
+  --filled-controls-selected: linear-gradient(
+    135deg, rgb(var(--club-accent-rgb) / 0.30), rgb(var(--club-accent-rgb) / 0.16)
+  );
+  --filled-controls-primary: color-mix(in srgb, rgb(var(--club-accent-rgb)) 65%, #111015);
+  --filled-controls-mark: rgb(var(--club-accent-text-rgb));
 }
 
 /* Shared actions plus legacy, rounded controls with a button surface. */
@@ -10,6 +23,8 @@ html[data-app-appearance="dark"] :is(
   .sz-club-schedule-toolbar-action,
   .sz-club-schedule-filter-track button,
   [data-ui-tab],
+  button[role="tab"],
+  [aria-label="Formation wählen"] button,
   .team-page-squad-tools > :is(button, label),
   [data-filled-match-center] nav a,
   [data-filled-control],
@@ -44,32 +59,34 @@ html[data-app-appearance="dark"] :is(
   .manager-roster-mobile-list .sz-club-list-card
 )) {
   border: 0 !important;
-  background: var(--filled-control-background, linear-gradient(
-    120deg, rgb(var(--club-primary-rgb) / 0.26), transparent
-  )) var(--filled-control-base, var(--filled-controls-base)) !important;
+  background: var(--filled-control-background, var(--filled-controls-rest)) var(--filled-controls-base) !important;
   box-shadow: none !important;
 }
 
-/* Only controls with a filled surface use this selection color. */
+/* Primary actions and active filters use distinct fills. */
 html[data-app-appearance="dark"] :is(
   .sz-club-primary,
-  .sz-club-tab-active,
-  .sz-club-schedule-filter-active,
   .sz-club-schedule-chevron,
   [data-ui-button="default"],
   [data-ui-app-button="primary"],
   [data-filled-control="primary"],
+  .hall-match-primary
+) {
+  --filled-control-background: linear-gradient(var(--filled-controls-primary), var(--filled-controls-primary));
+  color: #fff;
+}
+
+html[data-app-appearance="dark"] :is(
+  .sz-club-tab-active,
+  .sz-club-schedule-filter-active,
   [data-ui-tab][data-active="true"],
+  button[role="tab"][aria-selected="true"],
   button[aria-pressed="true"],
   .team-page-squad-tools button[aria-expanded="true"],
   nav[aria-label="Tablet Navigation"] a[aria-current="page"],
-  .hall-match-primary,
   .hall-custom-duration
 ) {
-  --filled-control-base: #260f17;
-  --filled-control-background: linear-gradient(
-    115deg, rgb(var(--club-accent-rgb) / 0.45), rgb(var(--club-primary-rgb) / 0.38)
-  );
+  --filled-control-background: var(--filled-controls-selected);
 }
 
 html[data-app-appearance="dark"] :is(
@@ -114,6 +131,7 @@ html[data-app-appearance="dark"] :is(
   .sz-club-schedule-filter-track,
   .team-page-tabs,
   [data-ui-tab-track],
+  [data-filled-tab-track],
   .sz-club-tab-track
 ) {
   border: 0;
@@ -151,6 +169,25 @@ html[data-app-appearance="dark"] :is(
 html[data-app-appearance="dark"] .mehr-hub-menu .sz-club-surface--quiet {
   width: 100%;
   min-height: 48px;
+}
+
+html[data-app-appearance="dark"] [data-filled-control="back"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+
+html[data-app-appearance="dark"] :is(
+  .sz-club-feed-shell [data-filled-control="secondary"],
+  .sz-club-feed-shell [data-filled-control="primary"]
+) {
+  color: #fff;
+}
+
+html[data-app-appearance="dark"] [data-app-bottom-nav] a[aria-current="page"] [data-active-indicator] {
+  background: var(--filled-controls-mark);
 }
 
 html[data-app-appearance="dark"] .sz-club-schedule-chevron {

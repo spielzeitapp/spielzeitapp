@@ -122,6 +122,7 @@ function NavItem({
             {showLiveIndicators ? <div className="live-dot live-dot--pulse" aria-hidden /> : null}
           </div>
           <span
+            data-active-indicator
             className={[
               'mt-1 h-1 w-5 shrink-0 rounded-[2px] transition-opacity duration-200',
               isActive ? 'bg-[rgb(var(--club-accent-rgb))] opacity-100 shadow-[0_0_14px_rgb(var(--club-accent-rgb)/0.42)]' : 'bg-transparent opacity-0',
