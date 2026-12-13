@@ -157,6 +157,16 @@ html[data-app-appearance="dark"] .sz-club-schedule-chevron {
   border-radius: 12px;
 }
 
+/* Keep the shared night gradients without their decorative outlines. */
+html[data-app-appearance="dark"] :is(
+  .manager-roster-mobile-list .sz-club-list-card,
+  .app-header-actions :is(a, button).rounded-full,
+  [data-app-bottom-nav] > div
+) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
 html[data-app-appearance="dark"] :is(
   button:focus-visible,
   a:focus-visible,
