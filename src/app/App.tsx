@@ -323,6 +323,7 @@ function InternalRoutes(): React.ReactElement {
         <Route path="tauschboerse" element={<React.Suspense fallback={<p className="p-6 text-white/70">Vereinsmarkt wird geladen…</p>}><ClubExchangePage /></React.Suspense>} />
         <Route path="termine" element={<TermineLayout />}>
           <Route index element={<SchedulePage />} />
+          <Route path="superfan" element={<SuperfanPreviewPage />} />
           <Route path="calendar" element={<CalendarPage />} />
         </Route>
         <Route path="schedule" element={<Navigate to="/app/termine" replace />} />
@@ -354,7 +355,7 @@ function InternalRoutes(): React.ReactElement {
         <Route path="tabelle" element={<CompetitionPage />} />
         <Route path="mehr" element={<MoreLayout />}>
           <Route index element={<MorePage />} />
-          <Route path="superfan" element={<SuperfanPreviewPage />} />
+          <Route path="superfan" element={<Navigate to="/app/termine/superfan" replace />} />
           <Route path="trainer/team-push" element={<TrainerTeamPushPage />} />
           <Route path="trainer/vorlagen" element={<TrainerTemplatesPage />} />
           <Route path="trainer/erinnerungen" element={<TrainerRemindersPage />} />
