@@ -1,0 +1,22 @@
+name: Superfan TEST validation
+on:
+  push:
+    branches: [feat/superfan-test-preview]
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'src/features/superfan/**'
+      - 'src/pages/SuperfanPreviewPage.tsx'
+      - 'src/pages/TermineLayout.tsx'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
