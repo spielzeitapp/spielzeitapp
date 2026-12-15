@@ -23,6 +23,7 @@ import { CalendarPage } from '../pages/CalendarPage';
 import { TermineLayout } from '../pages/TermineLayout';
 import { MoreLayout } from '../pages/MoreLayout';
 import { MorePage } from '../pages/MorePage';
+import { SuperfanPreviewPage } from '../pages/SuperfanPreviewPage';
 import { ParentOnboardingPage } from '../pages/ParentOnboardingPage';
 import { ParentInviteAcceptPage } from '../pages/ParentInviteAcceptPage';
 import { FanOnboardingPage } from '../pages/FanOnboardingPage';
@@ -353,6 +354,7 @@ function InternalRoutes(): React.ReactElement {
         <Route path="tabelle" element={<CompetitionPage />} />
         <Route path="mehr" element={<MoreLayout />}>
           <Route index element={<MorePage />} />
+          <Route path="superfan" element={<SuperfanPreviewPage />} />
           <Route path="trainer/team-push" element={<TrainerTeamPushPage />} />
           <Route path="trainer/vorlagen" element={<TrainerTemplatesPage />} />
           <Route path="trainer/erinnerungen" element={<TrainerRemindersPage />} />
