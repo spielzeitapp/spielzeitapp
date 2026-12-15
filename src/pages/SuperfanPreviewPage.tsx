@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ChevronRight, Gift, MapPin, Navigation, ScanLine, Trophy } from 'lucide-react';
+import { ArrowLeft, Gift, MapPin, Navigation, ScanLine, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { isStagingApp } from '../lib/appEnvironment';
 import { PageShell } from '../ui';
