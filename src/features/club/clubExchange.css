@@ -149,3 +149,36 @@ html[data-market-theme=light] .exchange .exchange-edit-action button.exchange-ed
   .exchange-listing-editor .exchange-editor-body { padding-top: 12px; }
   .exchange-listing-editor .exchange-editor-footer { padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px)); }
 }
+
+.exchange-listing-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.exchange-listing-tile > .market-save-card { flex: 1; }
+.exchange .exchange-visibility-switch,
+.exchange-dialog .exchange-visibility-switch {
+  width: 100%;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-inline: 10px;
+  font-size: .85rem;
+  font-weight: 750;
+}
+.exchange-visibility-track {
+  flex: 0 0 36px;
+  height: 22px;
+  border-radius: 999px;
+  padding: 3px;
+  background: #666473;
+}
+.exchange-visibility-track::after {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+}
+.exchange-visibility-switch[aria-checked="true"] .exchange-visibility-track { background: #a51d41; }
+.exchange-visibility-switch[aria-checked="true"] .exchange-visibility-track::after { transform: translateX(14px); }
