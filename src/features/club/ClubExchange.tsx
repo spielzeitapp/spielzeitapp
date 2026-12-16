@@ -31,7 +31,7 @@ function ListingVisibilitySwitch({ checked, onChange, disabled = false, label = 
 }) {
   return <button type="button" className="exchange-visibility-switch" role="switch"
     aria-label={label} aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}>
-    <span>{checked ? 'Öffentlich' : 'Vereinsintern'}</span>
+    <span>{checked ? 'Für alle' : 'Nur Mitglieder'}</span>
     <span className="exchange-visibility-track" aria-hidden="true" />
   </button>;
 }
@@ -212,7 +212,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   };
   const changeListingVisibility = (item: Listing, nextPublic: boolean) => {
     if (busy || item.owner_id !== userId || item.archived_at || !['Verfügbar', 'Reserviert'].includes(item.status)) return;
-    if (nextPublic && !window.confirm('Inserat öffentlich anzeigen? Artikelangaben, Beschreibung und Fotos sind dann auch ohne Anmeldung sichtbar. Ein Name im Beschreibungstext ist ebenfalls öffentlich lesbar.')) return;
+    if (nextPublic && !window.confirm('Inserat für alle anzeigen? Fotos und Beschreibung sind dann ohne Anmeldung sichtbar, auch Namen im Text.')) return;
     void act(async () => {
       const result = await supabase.from('exchange_listings').update({ is_public: nextPublic })
         .eq('id', item.id).eq('owner_id', userId).eq('revision', item.revision).select('id').single();
