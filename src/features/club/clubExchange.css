@@ -180,7 +180,6 @@ html[data-market-theme=light] .exchange .exchange-edit-action button.exchange-ed
   border-radius: 50%;
   background: #fff;
 }
-.exchange-visibility-switch[aria-checked="true"] .exchange-visibility-track { background: #a51d41; }
 .exchange-visibility-switch[aria-checked="true"] .exchange-visibility-track::after { transform: translateX(14px); }
 
-.exchange-visibility-switch:focus-visible { outline: 2px solid #a51d41; outline-offset: 2px; }
+.exchange-visibility-switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
