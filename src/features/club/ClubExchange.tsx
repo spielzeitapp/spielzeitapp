@@ -22,6 +22,19 @@ import { EXCHANGE_ACCESSORIES, EXCHANGE_CATEGORIES, EXCHANGE_CLOTHING_CATEGORIES
 import './clubExchange.css';
 
 type SizeStock = Record<string, number>;
+
+function ListingVisibilitySwitch({ checked, onChange, disabled = false, label = 'Öffentlich sichtbar' }: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return <button type="button" className="exchange-visibility-switch" role="switch"
+    aria-label={label} aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}>
+    <span>{checked ? 'Öffentlich' : 'Vereinsintern'}</span>
+    <span className="exchange-visibility-track" aria-hidden="true" />
+  </button>;
+}
 type Listing = { size_stock?: SizeStock | null; id: string; club_id: string; owner_id: string; owner_label: string; title: string; category: string; size: string; condition: string; offer: string; price: number | null; description: string; team_label: string; status: string; photo_paths: string[]; created_at: string; is_public?: boolean; revision: number; archived_at?: string|null; completion_outcome?: string|null; voluntary_donation?:boolean;donation_team_id?:string|null;team_fund_split?: FundSplit[] };
 type Thread = { id: string; listing_id: string; requester_id: string; requester_label: string; requester_team_label?: string; created_at: string };
 type Message = { id: string; thread_id: string; sender_id: string; body: string; created_at: string };
@@ -197,6 +210,25 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
     try { await work(); } catch (e) { setError(errorText(e)); }
     finally { if (alive.current) setBusy(false); }
   };
+  const changeListingVisibility = (item: Listing, nextPublic: boolean) => {
+    if (busy || item.owner_id !== userId || item.archived_at || !['Verfügbar', 'Reserviert'].includes(item.status)) return;
+    if (nextPublic && !window.confirm('Inserat öffentlich anzeigen? Artikelangaben, Beschreibung und Fotos sind dann auch ohne Anmeldung sichtbar. Ein Name im Beschreibungstext ist ebenfalls öffentlich lesbar.')) return;
+    void act(async () => {
+      const result = await supabase.from('exchange_listings').update({ is_public: nextPublic })
+        .eq('id', item.id).eq('owner_id', userId).eq('revision', item.revision).select('id').single();
+      if (result.error) {
+        await loadRef.current();
+        throw Error('Sichtbarkeit konnte nicht gespeichert werden. Bitte versuche es erneut.');
+      }
+      await loadRef.current();
+      setNotice(nextPublic ? 'Inserat ist jetzt öffentlich sichtbar.' : 'Inserat ist jetzt nur im Verein sichtbar.');
+    });
+  };
+  const visibilitySwitchFor = (item: Listing) => (
+    <ListingVisibilitySwitch checked={Boolean(item.is_public)} disabled={busy}
+      label={`Öffentlich sichtbar: ${item.title}`}
+      onChange={next => changeListingVisibility(item, next)} />
+  );
   const startRequest = () => act(async () => {
     if(detail?.voluntary_donation&&fundCents(donationAmount)===null)throw Error('Bitte einen gültigen freiwilligen Betrag eingeben.');
     if (!detail || !adult) throw Error('Bitte bestätige, dass du die Anfrage als erwachsene Person verwaltest.');
@@ -381,6 +413,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
     {loading ? <p role="status">Vereinsmarkt wird geladen…</p> : access === false ? <div className="exchange-empty"><LockKeyhole /><h3>Nur für Vereinsmitglieder</h3><p>Für Inserate und Anfragen benötigst du einen zugeordneten Eltern-, Trainer- oder Vereinszugang. Ein Favorit allein reicht dafür nicht.</p></div> : access && <>
       {detail ? <>
         
+        {myItem && !detail.archived_at && ['Verfügbar', 'Reserviert'].includes(detail.status) && visibilitySwitchFor(detail)}
         <ExchangePhotoGallery key={detail.id} photos={detail.photo_paths.map(path=>photos[path]||'')} title={detail.title} actions={<ListingPhotoActions onBack={()=>{openThread(null);setDetailId(null);}} save={<SaveListingButton saved={marks.saved.has(detail.id)} busy={marks.loading||marks.pending.includes(detail.id)} onClick={()=>void marks.toggle(detail.id)}/>} shareUrl={detail.is_public?`/vereinsmarkt/${clubId}?view=suchen&listing=${detail.id}`:undefined}/>}/>
         <div className="exchange-item-head"><h3>{detail.title}</h3><strong>{priceLabel(detail)}</strong></div>
         {myItem&&!detail.archived_at&&<div className="exchange-edit-action"><button type="button" className="exchange-edit-listing" onClick={()=>openEditor(detail)}><Pencil size={20} aria-hidden="true"/>Inserat bearbeiten</button></div>}
@@ -425,7 +458,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
             </div>
             <div className="exchange-result-row"><strong aria-live="polite">{shown.length} {shown.length===1?'Angebot':'Angebote'}</strong><label><span className="exchange-sr">Angebote sortieren</span><select aria-label="Angebote sortieren" value={sort} onChange={e=>setSort(e.target.value as CatalogSort)}><option value="newest">Neueste zuerst</option><option value="price-asc">Preis aufsteigend</option><option value="price-desc">Preis absteigend</option></select></label></div>
           </div>
-          <div className="exchange-grid">{shown.map(item => <div className="market-save-card" key={item.id}><button className="exchange-card" onClick={() => { setDetailId(item.id); setRequested(null); setBody(''); setAdult(false); }}><div className="exchange-card-image">{photos[item.photo_paths[0]] ? <img src={photos[item.photo_paths[0]]} alt={item.title} loading="lazy" /> : <Shirt size={42} />}<span>{item.completion_outcome==='withdrawn'?'Entfernt':item.archived_at?'Archiviert':item.status}</span></div><div className="exchange-card-copy"><h3>{item.title}</h3><p>Größe {item.size} · {item.condition}</p><strong>{priceLabel(item)}</strong><small>{item.owner_label}{item.team_label ? ` · ${item.team_label}` : ''}</small></div></button><SaveListingButton saved={marks.saved.has(item.id)} busy={marks.loading||marks.pending.includes(item.id)} onClick={()=>void marks.toggle(item.id)}/></div>)}</div>
+          <div className="exchange-grid">{shown.map(item => <div className="exchange-listing-tile" key={item.id}>{view === 'mine' && item.owner_id === userId && !item.archived_at && ['Verfügbar', 'Reserviert'].includes(item.status) && visibilitySwitchFor(item)}<div className="market-save-card"><button className="exchange-card" onClick={() => { setDetailId(item.id); setRequested(null); setBody(''); setAdult(false); }}><div className="exchange-card-image">{photos[item.photo_paths[0]] ? <img src={photos[item.photo_paths[0]]} alt={item.title} loading="lazy" /> : <Shirt size={42} />}<span>{item.completion_outcome==='withdrawn'?'Entfernt':item.archived_at?'Archiviert':item.status}</span></div><div className="exchange-card-copy"><h3>{item.title}</h3><p>Größe {item.size} · {item.condition}</p><strong>{priceLabel(item)}</strong><small>{item.owner_label}{item.team_label ? ` · ${item.team_label}` : ''}</small></div></button><SaveListingButton saved={marks.saved.has(item.id)} busy={marks.loading||marks.pending.includes(item.id)} onClick={()=>void marks.toggle(item.id)}/></div></div>)}</div>
           {!shown.length && <div className="exchange-empty"><Shirt size={36} /><h3>{items.length ? 'Keine passenden Angebote' : 'Zu klein? Gib es weiter.'}</h3><p>{items.length ? 'Ändere die Filter oder stelle selbst ein Inserat ein.' : 'Sei der Erste und stelle Trainingsgewand für andere Familien im Verein ein.'}</p>{(filterCount>0||search)&&<button className="exchange-back" onClick={()=>{clearFilters();setSearch('');}}>Suche und Filter zurücksetzen</button>}</div>}
         </>}
       </>}
@@ -436,6 +469,11 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
       <form onSubmit={save} className="exchange-editor-form" onChange={() => setDraftStatus('')}><header className="exchange-heading"><h2 id="exchange-editor-title">{editing === 'new' ? 'Inserat erstellen' : 'Inserat bearbeiten'}</h2><button type="button" disabled={busy} onClick={closeEditor} aria-label="Schließen" ref={editorClose}><X size={21} /></button></header>
         <div className="exchange-editor-body" ref={editorBody}>
         {error && <p role="alert" className="exchange-alert">{error}</p>}
+        <ListingVisibilitySwitch checked={publicListing} onChange={next => {
+          setPublicListing(next);
+          setPublicationConfirmed(false);
+        }} />
+        {publicListing && <p className="exchange-hint">Artikelangaben, Beschreibung und Fotos sind ohne Anmeldung sichtbar. Ein Name im Beschreibungstext ist ebenfalls öffentlich lesbar.</p>}
         <div className="exchange-photo-heading"><strong>Fotos</strong><span aria-live="polite">{photoCount} von 5</span></div>
         {photoCount < 5 && <>
           <button type="button" className="exchange-photo-toggle" ref={editorPhotoButton} disabled={busy} aria-expanded={photoActionsOpen} aria-controls="exchange-photo-sources" onClick={() => setPhotoActionsOpen(open => !open)}>
@@ -499,8 +537,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
         </fieldset>}
         <label>Beschreibung / Tauschwunsch<textarea maxLength={1500} value={form.description} placeholder="Zustand, Tauschwunsch, mögliche Übergabe…" onChange={e => setForm({...form,description:e.target.value})} /></label>
         <label className="exchange-check"><input type="checkbox" required checked={adult} onChange={e => setAdult(e.target.checked)} />Ich verwalte dieses Inserat als erwachsene Person.</label>
-        <label className="exchange-check"><input type="checkbox" checked={publicListing} onChange={e=>{setPublicListing(e.target.checked);setPublicationConfirmed(false);}}/>Auch öffentlich ohne Anmeldung anzeigen</label>
-        {publicListing&&<p className="exchange-hint">Artikelangaben, Beschreibung und Fotos sind über den öffentlichen Vereinslink für jeden sichtbar. Anbietername, Mannschaft und Kontaktdaten werden dort nicht angezeigt. Bitte keine persönlichen Angaben im Text oder Foto veröffentlichen.</p>}
+
         <section className="exchange-publication-info" aria-label="Sichtbarkeit vor der Veröffentlichung"><h3><LockKeyhole size={17} aria-hidden/>{publicListing?'Auch öffentlich sichtbar':'Sichtbar in deinem Verein'}</h3><p>Vereinsmitglieder sehen deinen Vornamen{showTeam&&form.team_label?', deine Mannschaft':''} sowie Artikelangaben, Beschreibung und Fotos. Telefonnummer und E-Mail werden nicht automatisch angezeigt.</p><details><summary>Datenschutzhinweise zum Vereinsmarkt</summary><p>Ohne öffentliche Freigabe sehen nur angemeldete Vereinsmitglieder das Inserat. Mit öffentlicher Freigabe sind Artikelangaben, Beschreibung und Fotos auch ohne Anmeldung sichtbar; Vorname und Mannschaft bleiben intern. Andere Nutzer sehen private Chats nur als Beteiligte. Befugte Betreiber und technische Dienstleister können für Betrieb und Missbrauchsbearbeitung erforderlichen Zugriff haben. Eigene Kontaktdaten teilst du ausschließlich freiwillig im Chat. Du kannst dein Inserat bearbeiten oder löschen; beim Löschen werden auch die zugehörigen Chats entfernt. Fotos werden für die Anzeige über zeitlich begrenzte Links bereitgestellt.</p><p>Bitte veröffentliche keine Kontaktdaten oder Angaben über Kinder in Beschreibung oder Fotos. Die Bestätigung unten bezieht sich auf dieses Inserat.</p></details></section>
         <MarketLegalLinks/>
         <label className="exchange-check exchange-publication-check"><input type="checkbox" required checked={publicationConfirmed} onChange={e=>setPublicationConfirmed(e.target.checked)}/>Ich möchte dieses Inserat mit den genannten Angaben {publicListing?'auch öffentlich ohne Anmeldung':'nur vereinsintern'} veröffentlichen.</label>
