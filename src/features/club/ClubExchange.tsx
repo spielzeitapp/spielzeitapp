@@ -21,7 +21,8 @@ import { ExchangeFilterSheet } from './ExchangeFilterSheet';
 import { EXCHANGE_ACCESSORIES, EXCHANGE_CATEGORIES, EXCHANGE_CLOTHING_CATEGORIES, EXCHANGE_SHOE_TYPES, isExchangeShoe, exchangeSizeSystem, exchangeSizeOptions, selectExchangeItems, type CatalogSort } from './exchangeCatalog';
 import './clubExchange.css';
 
-type Listing = { id: string; club_id: string; owner_id: string; owner_label: string; title: string; category: string; size: string; condition: string; offer: string; price: number | null; description: string; team_label: string; status: string; photo_paths: string[]; created_at: string; is_public?: boolean; revision: number; archived_at?: string|null; completion_outcome?: string|null; voluntary_donation?:boolean;donation_team_id?:string|null;team_fund_split?: FundSplit[] };
+type SizeStock = Record<string, number>;
+type Listing = { size_stock?: SizeStock | null; id: string; club_id: string; owner_id: string; owner_label: string; title: string; category: string; size: string; condition: string; offer: string; price: number | null; description: string; team_label: string; status: string; photo_paths: string[]; created_at: string; is_public?: boolean; revision: number; archived_at?: string|null; completion_outcome?: string|null; voluntary_donation?:boolean;donation_team_id?:string|null;team_fund_split?: FundSplit[] };
 type Thread = { id: string; listing_id: string; requester_id: string; requester_label: string; requester_team_label?: string; created_at: string };
 type Message = { id: string; thread_id: string; sender_id: string; body: string; created_at: string };
 const conditions = ['Wie neu', 'Sehr gut', 'Gut', 'Gebraucht'];
@@ -83,6 +84,8 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const [editing, setEditing] = useState<string | null>(null);
   const [editingRevision, setEditingRevision] = useState(0);
   const [form, setForm] = useState(emptyListingForm);
+  const [stockEdits, setStockEdits] = useState<SizeStock | null>(null);
+  const [requested, setRequested] = useState<{ listingId: string; size: string; quantity: number } | null>(null);
   const [voluntary,setVoluntary]=useState(false),[donationTarget,setDonationTarget]=useState(''),[donationAmount,setDonationAmount]=useState('0');
   const [fundRows,setFundRows]=useState<FundRow[]>([]);
   const [files, setFiles] = useState<File[]>([]);
@@ -113,6 +116,11 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const threadId = params.get('thread');
   const currentThread = threads.find(t => t.id === threadId);
   const detail = items.find(item => item.id === (currentThread?.listing_id || detailId || params.get('listing')));
+  const stock = detail?.size_stock;
+  const stockSizes = Object.keys(stock ?? {}).sort((a, b) => a.localeCompare(b, 'de-AT', { numeric: true }));
+  const selection = requested && requested.listingId === detail?.id ? requested : null;
+  const availableQuantity = selection ? stock?.[selection.size] ?? 0 : 0;
+  const validStockSelection = !stock || Boolean(selection && selection.quantity >= 1 && selection.quantity <= availableQuantity);
   useEffect(()=>setDonationAmount('0'),[detail?.id]);
   const myItem = detail?.owner_id === userId;
   const otherId = currentThread && detail ? (myItem ? currentThread.requester_id : detail.owner_id) : null;
@@ -192,8 +200,19 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
   const startRequest = () => act(async () => {
     if(detail?.voluntary_donation&&fundCents(donationAmount)===null)throw Error('Bitte einen gültigen freiwilligen Betrag eingeben.');
     if (!detail || !adult) throw Error('Bitte bestätige, dass du die Anfrage als erwachsene Person verwaltest.');
+    let requestBody = body.trim();
+    if (stock) {
+      if (!selection || !validStockSelection) throw Error('Bitte wähle eine verfügbare Größe und Stückzahl.');
+      const latest = await supabase.from('exchange_listings').select('size_stock,status').eq('id', detail.id).single();
+      if (latest.error) throw Error('Der Bestand konnte nicht geprüft werden.');
+      if (latest.data.status !== 'Verfügbar' || (latest.data.size_stock?.[selection.size] ?? 0) < selection.quantity) {
+        await loadRef.current();
+        throw Error('Die gewünschte Stückzahl ist nicht mehr verfügbar.');
+      }
+      requestBody = `Größe ${selection.size} · ${selection.quantity} Stück${requestBody ? '\n\n' + requestBody : ''}`;
+    }
     const existing=threads.find(t=>t.listing_id===detail.id&&t.requester_id===userId);
-    const result=await submitExchangeRequest({listingId:detail.id,userId,existingThreadId:existing?.id,text:detail.voluntary_donation?`${body.trim()}\n\n${donationAmount==='0'?'Ohne Spende angefragt.':`Freiwillige Spende vorgeschlagen: ${fundMoney(fundCents(donationAmount)??0)}. Zahlung bei Übergabe vereinbaren.`}`:body});
+    const result=await submitExchangeRequest({listingId:detail.id,userId,existingThreadId:existing?.id,text:detail.voluntary_donation?`${requestBody}\n\n${donationAmount==='0'?'Ohne Spende angefragt.':`Freiwillige Spende vorgeschlagen: ${fundMoney(fundCents(donationAmount)??0)}. Zahlung bei Übergabe vereinbaren.`}`:stock ? requestBody : body});
     if(result.sent||!existing)await loadRef.current();
     openThread(result.threadId);
     if(result.sent)await dispatchPush();
@@ -233,6 +252,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
     setFiles(draft?.files ?? []);
     setAdult(false);
     setExistingPaths(item?.photo_paths || []);
+    setStockEdits(item?.size_stock ?? null);
     setForm(item ? { title: item.title, category: item.category, size: item.size, condition: item.condition, offer: item.offer, price: String(item.price ?? ''), description: item.description, team_label: item.team_label } : draft?.form ?? { ...emptyListingForm, team_label: defaultTeamLabel });
     if (formDialog.current && !formDialog.current.open) {
       formDialog.current.showModal();
@@ -293,7 +313,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
           paths.push(path); uploaded.push(path);
         }
         const previous = items.find(i => i.id === id);
-        const result = await supabase.from('exchange_listings').update({ ...values, photo_paths: paths, status: previous?.status === 'Entwurf' ? 'Verfügbar' : previous?.status || 'Verfügbar' }).eq('id', id).eq('owner_id', userId).eq('revision', editingRevision).select('id').single();
+        const result = await supabase.from('exchange_listings').update({ ...values, ...(stockEdits && { size_stock: stockEdits }), photo_paths: paths, status: previous?.status === 'Entwurf' ? 'Verfügbar' : previous?.status || 'Verfügbar' }).eq('id', id).eq('owner_id', userId).eq('revision', editingRevision).select('id').single();
         if (result.error) throw Error('Inserat konnte nicht gespeichert werden. Es wurde möglicherweise auf einem anderen Gerät geändert. Bitte neu laden.');
         published = true;
         const removed = existingPaths.length ? (previous?.photo_paths || []).filter(p => !paths.includes(p)) : previous?.photo_paths || [];
@@ -365,6 +385,23 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
         <div className="exchange-item-head"><h3>{detail.title}</h3><strong>{priceLabel(detail)}</strong></div>
         {myItem&&!detail.archived_at&&<div className="exchange-edit-action"><button type="button" className="exchange-edit-listing" onClick={()=>openEditor(detail)}><Pencil size={20} aria-hidden="true"/>Inserat bearbeiten</button></div>}
         <dl className="listing-facts"><div><dt>Größe</dt><dd>{detail.size}</dd></div><div><dt>Zustand</dt><dd>{detail.condition}</dd></div><div><dt>Status</dt><dd>{detail.completion_outcome==='withdrawn'?'Entfernt':detail.archived_at?'Archiviert':detail.status}</dd></div></dl>
+        {stock && !currentThread && <fieldset className="exchange-editor-choices exchange-editor-sizes">
+          <legend>{myItem ? 'Bestand je Größe' : 'Größe auswählen'}</legend>
+          <div>{stockSizes.map(option => {
+            const remaining = stock[option];
+            return myItem ? <span key={option}>{option} · {remaining} Stück</span> : <button
+              type="button" key={option} disabled={remaining === 0 || detail.status !== 'Verfügbar'}
+              aria-pressed={selection?.size === option}
+              onClick={() => setRequested({ listingId: detail.id, size: option, quantity: 1 })}
+            >{option} · {remaining > 0 ? `${remaining} verfügbar` : 'vergeben'}</button>;
+          })}</div>
+          {!myItem && selection && availableQuantity > 0 && <label>Stückzahl
+            <select value={selection.quantity <= availableQuantity ? selection.quantity : ''} onChange={event => setRequested({ ...selection, quantity: Number(event.target.value) })}>
+              {selection.quantity > availableQuantity && <option value="">Stückzahl wählen</option>}
+              {Array.from({ length: availableQuantity }, (_, index) => <option key={index + 1}>{index + 1}</option>)}
+            </select>
+          </label>}
+        </fieldset>}
         <p className="exchange-owner">{detail.owner_label}{detail.team_label ? ` · ${detail.team_label}` : ''}</p><p className="exchange-description">{detail.description}</p>
         {detail.voluntary_donation&&(myItem?<DonationOwner clubId={clubId} listingId={detail.id} revision={detail.revision} onChanged={()=>void loadRef.current()}/>:<DonationBuyer value={donationAmount} onChange={setDonationAmount}/>)}
         {detail.offer==='Fürs Team'&&(!detail.archived_at||detail.completion_outcome==='team')&&<TeamFundDetail key={detail.id} listingId={detail.id} revision={detail.revision} owner={myItem} onChanged={()=>loadRef.current()}/>}
@@ -375,7 +412,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
           <button className="exchange-back" onClick={() => setShare(!share)}>Kontaktdaten freiwillig teilen</button></>}
           {share && <form className="exchange-contact" onSubmit={e => { e.preventDefault(); void shareContact(); }}><p>Teile nur deine eigenen Daten. Sie werden als Nachricht ausschließlich an diese Person gesendet.</p><label>Telefonnummer oder E-Mail<input value={contact} maxLength={200} onChange={e => setContact(e.target.value)} required /></label><button className="exchange-primary sz-club-primary" disabled={busy}>Jetzt nur in diesem Chat teilen</button></form>}
           <button className="exchange-back" disabled={busy} onClick={() => void toggleBlock()}>{isBlocked ? 'Blockierung aufheben' : 'Person blockieren'}</button>
-        </div> : myItem ? <div className="exchange-chat"><h3>Anfragen zu diesem Artikel</h3>{threads.filter(t => t.listing_id === detail.id).map(t => <button className="exchange-thread" key={t.id} onClick={() => openThread(t.id)}><MessageCircle size={19} /><span>{[t.requester_label,t.requester_team_label].filter(Boolean).join(' · ')}<small>Privaten Chat öffnen</small></span>{unread.some(n => n.kind === `exchange:${t.id}`) && <b>Neu</b>}</button>)}{!threads.some(t => t.listing_id === detail.id) && <p>Noch keine Anfragen.</p>}</div> : <div className="exchange-chat"><h3>Nachricht an den Anbieter</h3><textarea aria-label="Deine Anfrage" maxLength={2000} value={body} onChange={e => setBody(e.target.value)} placeholder="Hallo! Ist der Artikel noch verfügbar?" /><label className="exchange-check"><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />Ich verwalte diese Anfrage als erwachsene Person.</label><button className="exchange-primary sz-club-primary" disabled={busy || !adult || detail.status !== 'Verfügbar'} onClick={() => void startRequest()}><MessageCircle size={17} />{busy ? 'Wird gesendet…' : 'Nachricht senden'}</button><p><LockKeyhole size={13} /> Telefonnummer und E-Mail bleiben verborgen.</p></div>}
+        </div> : myItem ? <div className="exchange-chat"><h3>Anfragen zu diesem Artikel</h3>{threads.filter(t => t.listing_id === detail.id).map(t => <button className="exchange-thread" key={t.id} onClick={() => openThread(t.id)}><MessageCircle size={19} /><span>{[t.requester_label,t.requester_team_label].filter(Boolean).join(' · ')}<small>Privaten Chat öffnen</small></span>{unread.some(n => n.kind === `exchange:${t.id}`) && <b>Neu</b>}</button>)}{!threads.some(t => t.listing_id === detail.id) && <p>Noch keine Anfragen.</p>}</div> : <div className="exchange-chat"><h3>Nachricht an den Anbieter</h3><textarea aria-label="Deine Anfrage" maxLength={2000} value={body} onChange={e => setBody(e.target.value)} placeholder="Hallo! Ist der Artikel noch verfügbar?" /><label className="exchange-check"><input type="checkbox" checked={adult} onChange={e => setAdult(e.target.checked)} />Ich verwalte diese Anfrage als erwachsene Person.</label><button className="exchange-primary sz-club-primary" disabled={busy || !adult || !validStockSelection || detail.status !== 'Verfügbar'} onClick={() => void startRequest()}><MessageCircle size={17} />{busy ? 'Wird gesendet…' : 'Nachricht senden'}</button><p><LockKeyhole size={13} /> Telefonnummer und E-Mail bleiben verborgen.</p></div>}
       </> : <>
         <div className="exchange-tabs">{([['all','Entdecken'],['mine','Meine Inserate'],['requests','Anfragen']] as const).map(([id,label]) => <button key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}{id === 'requests' && unread.length > 0 && <b>{unread.length}</b>}</button>)}</div>
         {view==='mine'&&<div className="exchange-tabs" aria-label="Meine Inserate filtern"><button aria-pressed={!completed} onClick={()=>setCompleted(false)}>Aktiv</button><button aria-pressed={completed} onClick={()=>setCompleted(true)}>Erledigt</button></div>}
@@ -388,7 +425,7 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
             </div>
             <div className="exchange-result-row"><strong aria-live="polite">{shown.length} {shown.length===1?'Angebot':'Angebote'}</strong><label><span className="exchange-sr">Angebote sortieren</span><select aria-label="Angebote sortieren" value={sort} onChange={e=>setSort(e.target.value as CatalogSort)}><option value="newest">Neueste zuerst</option><option value="price-asc">Preis aufsteigend</option><option value="price-desc">Preis absteigend</option></select></label></div>
           </div>
-          <div className="exchange-grid">{shown.map(item => <div className="market-save-card" key={item.id}><button className="exchange-card" onClick={() => { setDetailId(item.id); setBody(''); setAdult(false); }}><div className="exchange-card-image">{photos[item.photo_paths[0]] ? <img src={photos[item.photo_paths[0]]} alt={item.title} loading="lazy" /> : <Shirt size={42} />}<span>{item.completion_outcome==='withdrawn'?'Entfernt':item.archived_at?'Archiviert':item.status}</span></div><div className="exchange-card-copy"><h3>{item.title}</h3><p>Größe {item.size} · {item.condition}</p><strong>{priceLabel(item)}</strong><small>{item.owner_label}{item.team_label ? ` · ${item.team_label}` : ''}</small></div></button><SaveListingButton saved={marks.saved.has(item.id)} busy={marks.loading||marks.pending.includes(item.id)} onClick={()=>void marks.toggle(item.id)}/></div>)}</div>
+          <div className="exchange-grid">{shown.map(item => <div className="market-save-card" key={item.id}><button className="exchange-card" onClick={() => { setDetailId(item.id); setRequested(null); setBody(''); setAdult(false); }}><div className="exchange-card-image">{photos[item.photo_paths[0]] ? <img src={photos[item.photo_paths[0]]} alt={item.title} loading="lazy" /> : <Shirt size={42} />}<span>{item.completion_outcome==='withdrawn'?'Entfernt':item.archived_at?'Archiviert':item.status}</span></div><div className="exchange-card-copy"><h3>{item.title}</h3><p>Größe {item.size} · {item.condition}</p><strong>{priceLabel(item)}</strong><small>{item.owner_label}{item.team_label ? ` · ${item.team_label}` : ''}</small></div></button><SaveListingButton saved={marks.saved.has(item.id)} busy={marks.loading||marks.pending.includes(item.id)} onClick={()=>void marks.toggle(item.id)}/></div>)}</div>
           {!shown.length && <div className="exchange-empty"><Shirt size={36} /><h3>{items.length ? 'Keine passenden Angebote' : 'Zu klein? Gib es weiter.'}</h3><p>{items.length ? 'Ändere die Filter oder stelle selbst ein Inserat ein.' : 'Sei der Erste und stelle Trainingsgewand für andere Familien im Verein ein.'}</p>{(filterCount>0||search)&&<button className="exchange-back" onClick={()=>{clearFilters();setSearch('');}}>Suche und Filter zurücksetzen</button>}</div>}
         </>}
       </>}
@@ -453,6 +490,13 @@ export function ClubExchange({ clubId, userId, seasons, defaultTeamLabel = '', o
           {conditions.map(value => <option key={value}>{value}</option>)}
         </select></label>
         <div className="exchange-provider-context"><label className="exchange-check"><input type="checkbox" checked={showTeam} onChange={e=>setShowTeam(e.target.checked)}/>Mannschaft anzeigen (optional)</label>{showTeam&&<>{teamLabels.length===1&&ownTeamLabels?<span className="exchange-provider-chip"><Users size={16} aria-hidden/>Anbieter aus der {form.team_label||teamLabels[0]}</span>:<ExchangeChoiceGroup label="Mannschaft als Orientierung" value={form.team_label} options={teamLabels} onChange={team_label=>setForm(previous=>({...previous,team_label}))}/>}<p>Nur zur Orientierung für die Übergabe. Diese Auswahl gilt für dieses Inserat. Für neue private Anfragen gilt deine Einstellung im Profil.</p></>}</div>
+        {stockEdits && <fieldset className="exchange-editor-choices">
+          <legend>Bestand je Größe</legend>
+          {Object.keys(stockEdits).sort((a, b) => a.localeCompare(b, 'de-AT', { numeric: true })).map(option => <label key={option}>Größe {option}
+            <input type="number" min={0} max={99} step={1} required value={stockEdits[option]}
+              onChange={event => setStockEdits({ ...stockEdits, [option]: Number(event.target.value) })} />
+          </label>)}
+        </fieldset>}
         <label>Beschreibung / Tauschwunsch<textarea maxLength={1500} value={form.description} placeholder="Zustand, Tauschwunsch, mögliche Übergabe…" onChange={e => setForm({...form,description:e.target.value})} /></label>
         <label className="exchange-check"><input type="checkbox" required checked={adult} onChange={e => setAdult(e.target.checked)} />Ich verwalte dieses Inserat als erwachsene Person.</label>
         <label className="exchange-check"><input type="checkbox" checked={publicListing} onChange={e=>{setPublicListing(e.target.checked);setPublicationConfirmed(false);}}/>Auch öffentlich ohne Anmeldung anzeigen</label>
