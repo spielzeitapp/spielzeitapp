@@ -149,3 +149,9 @@ html[data-market-theme=light] .exchange .exchange-edit-action button.exchange-ed
   .exchange-listing-editor .exchange-editor-body { padding-top: 12px; }
   .exchange-listing-editor .exchange-editor-footer { padding-block: 10px max(10px, env(safe-area-inset-bottom, 0px)); }
 }
+
+.exchange-card-image > span[data-available="true"] {
+  background: #c3f6d2;
+  color: #174a2a;
+  border: 1px solid #83cc9a;
+}
