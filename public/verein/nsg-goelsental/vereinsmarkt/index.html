@@ -14,6 +14,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="/verein/nsg-goelsental/vereinsmarkt/styles.css">
   <style>
+    .hero-photo { position: relative; }
+    .hero-photo-base { display: block; width: 100%; height: auto; }
+    .hero-ziptop-crest {
+      position: absolute;
+      left: 55.47%;
+      top: 59.48%;
+      width: 5.12%;
+      height: auto;
+      transform: translate(-50%, -50%);
+    }
     .shop-preview-capture { position: relative; margin-top: -21.4%; }
     .shop-preview-capture img { margin-top: 0; }
     .shop-preview-cover { position: absolute; background: #f6f5f7; }
@@ -39,7 +49,10 @@
   <main id="inhalt">
     <section class="hero" aria-labelledby="titel">
       <figure class="hero-visual">
-        <img class="hero-photo" src="/verein/nsg-goelsental/vereinsmarkt/assets/vereinsmarkt-titelbild.webp" width="1536" height="1024" alt="Zwei Erwachsene zeigen eine rote NSG-Trainingsjacke und Fußballschuhe am Sportplatz." fetchpriority="high">
+        <div class="hero-photo">
+          <img class="hero-photo-base" src="/verein/nsg-goelsental/vereinsmarkt/assets/vereinsmarkt-titelbild.webp" width="1536" height="1024" alt="Zwei Erwachsene zeigen eine rote NSG-Trainingsjacke und Fußballschuhe am Sportplatz." fetchpriority="high">
+          <img class="hero-ziptop-crest" src="/verein/nsg-goelsental/vereinsmarkt/assets/nsg-goelsental.png" width="512" height="512" alt="">
+        </div>
         <a class="hero-app-link" href="#app-einblicke" aria-label="Vereinsmarkt-App in der dunklen Handyansicht. Zu den App-Einblicken.">
           <span class="hero-app-phone" aria-hidden="true">
             <img src="/verein/nsg-goelsental/vereinsmarkt/assets/vereinsmarkt-plakat.webp" width="1199" height="1312" alt="">
