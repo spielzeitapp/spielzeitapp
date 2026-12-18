@@ -257,6 +257,28 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
   const reliableTimes = playerTimes.players.filter(p => !p.estimated && !p.incomplete);
   const spread = reliableTimes.length > 1 ? Math.max(...reliableTimes.map(p => p.seconds)) - Math.min(...reliableTimes.map(p => p.seconds)) : 0;
   const completed = day.games.length > 0 && finishedCount === day.games.length;
+  const canAppendGame = completed && !isDuel && day.teams.length === 2;
+  const appendGame = async (reassign = false) => {
+    const seconds = Number(followupMinutes) * 60;
+    if (!canAppendGame || readOnly || busy || loading || dirty || configDirty || !ready || !/^\d+$/.test(followupMinutes) || seconds < 60 || seconds > 1800) return;
+    const next = structuredClone(day);
+    next.games.push({ home: 0, away: 1, seconds, status: 'pending', elapsed: 0, runningSince: null, goals: [] });
+    next.cycles = next.games.length;
+    const total = hallPlanSeconds(next);
+    // Keep the booked end time unless the trainer explicitly chooses to play longer.
+    const round = day.previousDuelRound;
+    const roundStart = round ? new Date(startsAt).getTime() + (hallTimeMinutes(round.plannedStartTime ?? eventClock) - hallTimeMinutes(eventClock)) * 60000 : plannedStart;
+    const bookedEnd = Math.max(plannedStart + day.total * 1000, round ? roundStart + round.total * 1000 : 0);
+    const latestFinish = Math.max(...day.games.map(game => game.finishedAt ?? 0));
+    const newStart = Math.max(Date.now(), latestFinish + day.pause * 1000, plannedStart);
+    const projectedEnd = newStart + seconds * 1000;
+    if (projectedEnd > bookedEnd && !window.confirm(`Das weitere Spiel endet voraussichtlich nach der geplanten Endzeit (${clockLabel(bookedEnd)} Uhr). Trotzdem hinzufügen?`)) return;
+    next.total = Math.max(day.total, Math.ceil((Math.max(bookedEnd, projectedEnd) - plannedStart) / 60000) * 60);
+    if (next.total > 10800) { setError('Der gesamte Spielplan darf höchstens 180 Minuten dauern.'); return; }
+    next.buffer = Math.max(0, next.total - total);
+    if (await persist(next)) { init(next); setTab(reassign ? 'teams' : 'games'); }
+  };
+
   const shortenRemaining = async () => {
     if (readOnly || busy || loading || dirty || configDirty || goalPicker || durationDirty) return;
     try {
@@ -375,6 +397,12 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
     } catch (e) { setError(e instanceof Error ? e.message : 'Spielzeit konnte nicht gespeichert werden.'); }
   };
   const gameTime = (index: number) => {
+    const actualStart = day.games[index]?.startedAt;
+    if (actualStart) return clockLabel(actualStart);
+    if (!isDuel && nextIndex === index && finishedCount > 0) {
+      const latestFinish = Math.max(...day.games.filter(game => game.status === 'finished').map(game => game.finishedAt ?? 0));
+      return clockLabel(Math.max(now, plannedStart, latestFinish + day.pause * 1000));
+    }
     const start = hallTimeMinutes(day.plannedStartTime ?? eventClock) * 60;
     const offset = day.games.slice(0, index).reduce((sum, game) => sum + hallGameSeconds(day, game), 0) + index * day.pause;
     const seconds = (start + offset) % 86400;
@@ -450,7 +478,7 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
         </details> : <p className="text-[15px] text-white/65">Zwei Dreierteams einteilen. Die Dauer lässt sich im Spielplan vor dem Anpfiff ändern.</p>}
         {firstPairingControl}
         {day.games.some(game => game.seconds !== undefined) ? <p className="text-[15px] text-white/60">Individuelle Spielzeiten stehen im Spielplan. Dadurch kann die Gesamtspielzeit der Teams unterschiedlich sein.</p> : null}
-        {started && !isDuel ? <p className="text-[15px] text-white/60">Zeitplanung und Teamanzahl bleiben fest. Spieler und Teamnamen kannst du zwischen den Spielen ändern; bisherige Ergebnisse bleiben bei den Teams.</p> : null}
+        {started && !isDuel ? <p className="text-[15px] text-white/60">Spieler und Teamnamen kannst du zwischen den Spielen ändern. Bisherige Ergebnisse bleiben bei den Teamfarben, die Aufstellungen und Einsatzzeiten beim jeweiligen Spiel.</p> : null}
         {!duelConfig && <div className="hall-team-cards">{day.teams.map((team, i) => <details key={i} className="hall-settings hall-team-card" style={{ "--team-color": hallColor(i) } as React.CSSProperties}><summary><Shirt size={22} aria-hidden /><span>{team.name}<small>{team.playerIds.length} Spieler · {Math.min(day.format, team.playerIds.length)} Feld · {Math.max(0, team.playerIds.length - day.format)} Bank</small></span><span className="hall-expand">⌄</span></summary><div className="p-3"><label className="flex items-center gap-2"><Shirt className="h-6 w-6 shrink-0" style={{ color: hallColor(i) }} aria-hidden /><span className="sr-only">Name Team {i + 1}</span><input className={`${input} min-w-0 px-2 font-bold`} maxLength={32} disabled={readOnly || teamsLocked || busy} value={team.name} onChange={e => setDay(prev => ({ ...prev, teams: prev.teams.map((t, n) => n === i ? { ...t, name: e.target.value } : t) }))} /></label><p className="mt-2 text-[15px] text-white/65">{team.playerIds.length} Spieler {team.playerIds.length > day.format ? '· mit Wechselspielern' : ''}</p><p className="mt-1 break-words text-[15px] text-white/80">{team.playerIds.map(id => names.get(id) ?? 'Nicht mehr im Kader').join(' · ') || 'Noch keine Spieler'}</p></div></details>)}</div>}
         {(teamsLocked || readOnly) && extraPlayers.length > 0 ? <section className="rounded-xl border border-white/10 p-3">
           <h3 className="font-semibold">Zusätzliche Teilnehmer</h3>
@@ -501,7 +529,7 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
               })}
             </div>
           </details>
-          {!duelConfig && <><button type="button" disabled={busy || !dirty || configDirty || (started && !ready)} className={`${button} w-full sz-club-tab-active`} onClick={() => void persist(day)}>{busy ? 'Speichert…' : 'Mannschaften speichern'}</button>
+          {!duelConfig && <><button type="button" disabled={busy || !dirty || configDirty || (started && !ready)} className={`${button} w-full sz-club-tab-active`} onClick={() => void persist(day)}>{busy ? 'Speichert…' : !dirty && saved && !configDirty ? 'Mannschaften gespeichert ✓' : 'Mannschaften speichern'}</button>
           {!ready ? <p className="text-[15px] text-white/60">Zum Start alle Zusagen zuteilen: Jedes Team braucht mindestens {day.format} verfügbare Spieler. {started ? 'Bitte vor dem Speichern alle Teams vollständig einteilen.' : 'Eine unvollständige Einteilung kannst du als Entwurf speichern.'}</p> : null}
           {started && !day.previousDuelRound ? <button type="button" disabled={busy || dirty || configDirty} className={`${button} w-full`} onClick={() => void resetPlan()}>Neuen Spielplan erstellen</button> : null}</>}
         </> : null}
@@ -617,8 +645,15 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
             ? <p className="text-[15px] text-amber-200">Beide Spieler müssen für dieses Duell anwesend sein.</p>
             : (!ready || dirty || configDirty) ? <p className="text-[15px] text-amber-200">{isDuel ? 'Bitte zuerst den Spielplan mit den anwesenden Spielern speichern.' : 'Bitte zuerst Teams vollständig einteilen und speichern.'}</p> : null}
         </div> : null}
-        {nextIndex < 0 && !current ? <p role="status" className="text-[18px] font-bold text-emerald-300">{isDuel ? 'Duellrunde abgeschlossen ✓' : 'Hallenspieltag abgeschlossen ✓'}</p> : null}
-        {plannedSeconds > day.total ? <p className="hall-match-expired">Geplante Dauer {hallClock(plannedSeconds)} Min. · {hallClock(plannedSeconds - day.total)} Min. über der verfügbaren Trainingszeit</p> : null}
+        {nextIndex < 0 && !current ? <p role="status" className="text-[18px] font-bold text-emerald-300">{isDuel ? 'Duellrunde abgeschlossen ✓' : canAppendGame ? 'Alle geplanten Spiele beendet ✓' : 'Hallenspieltag abgeschlossen ✓'}</p> : null}
+        {canAppendGame && !readOnly ? <section className="hall-plan-summary">
+          <header><Clock3 size={18} aria-hidden /><strong>Weiteres Spiel</strong></header>
+          <label>Spielzeit in Minuten<input aria-label="Minuten für weiteres Spiel" className={input} type="number" min={1} max={30} step={1} value={followupMinutes} onChange={e => setFollowupMinutes(e.target.value)} /></label>
+          <p>Die bisherigen Ergebnisse, Aufstellungen und Einsatzzeiten bleiben erhalten.</p>
+          <button type="button" className={`${button} sz-club-tab-active`} disabled={busy || loading || dirty || configDirty || !ready || !/^\d+$/.test(followupMinutes) || Number(followupMinutes) < 1 || Number(followupMinutes) > 30} onClick={() => void appendGame()}>Weiteres Spiel hinzufügen</button>
+          <button type="button" className={`${button} w-full`} disabled={busy || loading || dirty || configDirty || !ready || !/^\d+$/.test(followupMinutes) || Number(followupMinutes) < 1 || Number(followupMinutes) > 30} onClick={() => void appendGame(true)}>Weiteres Spiel · Teams neu einteilen</button>
+        </section> : null}
+        {plannedSeconds > day.total && !started ? <p className="hall-match-expired">Geplante Dauer {hallClock(plannedSeconds)} Min. · {hallClock(plannedSeconds - day.total)} Min. über der verfügbaren Trainingszeit</p> : null}
         {!isDuel && <p className="text-[15px] text-white/60">Startaufstellung automatisch nach geringster erfasster Spielzeit; weitere Spieler bleiben auf der Teambank. Geplante Zeiten. Bei Verzögerungen startest du jedes Spiel selbst.</p>}
         <div className="hall-match-fixtures">{day.games.map((g, i) => <details key={i} className="hall-match-fixture">
           <summary><span className="hall-fixture-number">{i + 1}</span><span className="hall-fixture-teams"><span><span style={{ color: hallColor(g.home) }}>{day.teams[g.home].name}</span> <span className="text-white/35">–</span> <span style={{ color: hallColor(g.away) }}>{day.teams[g.away].name}</span></span><small>{gameTime(i)} · {hallClock(hallGameSeconds(day, g))} Min. · {g.status === 'finished' ? 'Beendet' : g.status === 'running' ? 'Live' : g.status === 'paused' ? 'Pause' : 'Geplant'}</small></span><strong>{g.status !== 'pending' ? `${hallScore(g, g.home)}:${hallScore(g, g.away)}` : '–:–'}</strong></summary>
@@ -627,6 +662,7 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
             {g.elapsed < hallGameSeconds(day, g) ? <button type="button" className="hall-match-button w-full" disabled={busy || Boolean(goalPicker) || dirty || configDirty} onClick={async () => { if (window.confirm(`Spiel ${i + 1}: volle Spielzeit von ${hallClock(hallGameSeconds(day, g))} Minuten anrechnen? Die Spielzeiten werden neu berechnet.`)) await persist(creditHallFullDuration(day, i)); }}>Volle Spielzeit anrechnen · {hallClock(hallGameSeconds(day, g))} Min.</button> : null}
             {correctingGame === i ? <><p className="text-[14px] text-white/60">Fehlendes Tor nachtragen oder ein falsches Tor unten entfernen. Tabelle und Torschützenliste passen sich automatisch an.</p><div className="flex flex-wrap gap-2">{[g.home, g.away].map(team => <button key={team} type="button" className="hall-match-button flex-1" disabled={busy || Boolean(goalPicker) || dirty || configDirty || g.goals.length >= 200} onClick={() => setGoalPicker({ game: i, team, second: 0, timeUnknown: true })}>+ Tor {day.teams[team].name}</button>)}</div></> : null}
           </div> : null}
+          {g.status === 'finished' && !isDuel && g.participation ? <div className="space-y-2 px-3 pb-3 text-[14px] text-white/65">{[g.home, g.away].map(team => <p key={team}><strong style={{ color: hallColor(team) }}>{day.teams[team].name}:</strong> {g.participation?.[team]?.roster.map(id => names.get(id) ?? 'Spieler').join(' · ') || 'Keine Aufstellung gespeichert'}</p>)}</div> : null}
           {goalHistory(i)}
         </details>)}</div>
       </> : null}
@@ -674,3 +710,4 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
     </div>}
   </Modal>;
 }
+
