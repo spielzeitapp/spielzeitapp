@@ -1,14 +1,85 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, FileText, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Maximize, ShieldCheck } from 'lucide-react';
 import { dsPrimaryCtaClass, dsSecondaryCtaClass } from '../../lib/premiumDesignSystem';
 import { PremiumCard } from '../../ui';
 import { MONTHS, type MonthTotal } from './praeExport';
+import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import type { PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist';
 import { EMPTY_PERSONAL_DRAFT, preparePraePdf, type PraePersonalDraft, type PraeDeclarations } from './praePdf';
 
 const currency=(n:number)=>n.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
 const monthLabel=(m:string)=>MONTHS[Number(m.slice(5))-1]+' '+m.slice(0,4);
 const field='w-full min-h-11 rounded-xl border border-white/15 bg-black/10 px-3 py-2 text-sm text-inherit';
 type Props={months:MonthTotal[];name:string;club:string};
+
+const ORIGINAL_PRAE_PDF = '/prae-formular-2023-10.pdf';
+
+/** Render the actual PDF, not an HTML imitation. Canvas also works on mobile browsers
+ * that do not display multi-page PDFs inside an iframe. */
+export function PraeDocumentPreview({url,label,firstPage=1}:{url:string;label:string;firstPage?:number}):React.ReactElement {
+  const [offset,setOffset]=useState(0);
+  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
+  const canvasRef=useRef<HTMLCanvasElement>(null);
+  const pageNumber=firstPage+offset;
+  useEffect(()=>{
+    let active=true;
+    let loadingTask:PDFDocumentLoadingTask|undefined;
+    let rendering:RenderTask|undefined;
+    const controller=new AbortController();
+    setStatus('loading');
+    void (async()=>{
+      try{
+        const response=await fetch(url,{signal:controller.signal});
+        if(!response.ok)throw new Error('PDF nicht verfügbar');
+        const data=new Uint8Array(await response.arrayBuffer());
+        const pdfjs=await import('pdfjs-dist/legacy/build/pdf.mjs');
+        if(!active)return;
+        pdfjs.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
+        loadingTask=pdfjs.getDocument({data,useSystemFonts:true,isEvalSupported:false});
+        const documentPdf=await loadingTask.promise;
+        if(!active)return;
+        const page=await documentPdf.getPage(pageNumber);
+        if(!active)return;
+        const canvas=document.createElement('canvas');
+        const original=page.getViewport({scale:1});
+        const viewport=page.getViewport({scale:Math.min(2.5,1600/original.width)});
+        canvas.width=Math.ceil(viewport.width);
+        canvas.height=Math.ceil(viewport.height);
+        rendering=page.render({canvas,viewport,background:'#ffffff'});
+        await rendering.promise;
+        if(!active||!canvasRef.current)return;
+        const target=canvasRef.current;
+        target.width=canvas.width;target.height=canvas.height;
+        const context=target.getContext('2d');
+        if(!context)throw new Error('PDF-Vorschau nicht verfügbar');
+        context.drawImage(canvas,0,0);
+        setStatus('ready');
+      }catch{if(active)setStatus('error');}
+      finally{if(active&&loadingTask)void loadingTask.destroy().catch(()=>{});}
+    })();
+    return()=>{active=false;controller.abort();rendering?.cancel();if(loadingTask)void loadingTask.destroy().catch(()=>{});};
+  },[url,pageNumber]);
+  return <section className="space-y-3 rounded-xl border border-white/10 p-2 sm:p-3" aria-label="PDF-Vorschau">
+    <div className="flex items-center justify-between gap-2"><h3 className="min-w-0 text-sm font-bold">{label}</h3><span className="shrink-0 text-xs opacity-70">Seite {offset+1}/2</span></div>
+    <div className="flex items-center justify-between gap-2">
+      <button type="button" className={dsSecondaryCtaClass()+' disabled:opacity-30'} disabled={offset===0} onClick={()=>setOffset(0)} aria-label="Formular"><ChevronLeft size={18}/></button>
+      <span className="text-center text-xs font-semibold">{offset===0?'Abrechnungsformular':'Datenschutz'}</span>
+      <button type="button" className={dsSecondaryCtaClass()+' disabled:opacity-30'} disabled={offset===1} onClick={()=>setOffset(1)} aria-label="Datenschutzseite"><ChevronRight size={18}/></button>
+    </div>
+    {status==='loading'&&<p role="status" className="py-6 text-center text-sm">PDF-Vorschau wird geladen …</p>}
+    {status==='error'&&<p role="alert" className="py-3 text-center text-sm">Die Vorschau konnte nicht angezeigt werden. Das Original lässt sich im Vollbild öffnen.</p>}
+    <canvas ref={canvasRef} role="img" aria-label={label+' – '+(offset===0?'Abrechnungsformular':'Datenschutzseite')} className={'h-auto w-full rounded-sm bg-white '+(status==='ready'?'block':'hidden')}/>
+    <a href={url} target="_blank" rel="noreferrer" className={dsSecondaryCtaClass()+' w-full'}><Maximize size={17}/>&nbsp;PDF im Vollbild öffnen</a>
+  </section>;
+}
+
+export function PraeBlankPreview():React.ReactElement {
+  const [open,setOpen]=useState(false);
+  return <div className="space-y-3">
+    <button type="button" className={dsSecondaryCtaClass()+' w-full'} onClick={()=>setOpen(v=>!v)} aria-expanded={open}><FileText size={17}/>&nbsp;{open?'Originalvorschau schließen':'Leeres Originalformular ansehen'}</button>
+    {open&&<PraeDocumentPreview url={ORIGINAL_PRAE_PDF} label="Original PRAE-Formular"/>}
+  </div>;
+}
 
 export function PraePdfForm({months,name,club}:Props):React.ReactElement {
   const [personal,setPersonal]=useState<PraePersonalDraft>({...EMPTY_PERSONAL_DRAFT});
@@ -81,8 +152,8 @@ export function PraePdfForm({months,name,club}:Props):React.ReactElement {
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!options.transfer} onChange={e=>declaration('transfer',e.target.checked)}/>Überweisung als Zahlungsmodalität markieren</label>
     {months.some(m=>declarations[m.month]?.transfer)&&!personal.iban.trim()&&<p className="text-xs text-red-400">Bitte für Überweisung eine IBAN eintragen oder Zahlungsmodalität offen lassen.</p>}
     <p className="text-xs opacity-70">Das PDF enthält alle {months.length} ausgewählten Monatsformulare inklusive der Datenschutzseite der Vorlage. Der Verein ergänzt seine Datenschutzangaben.</p>
-    <button type="button" disabled={!enough||busy} onClick={generate} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'}><FileText size={18}/>&nbsp;{busy?'PDF wird erstellt …':'PDF erstellen'}</button>
+    <button type="button" disabled={!enough||busy} onClick={generate} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'}><FileText size={18}/>&nbsp;{busy?'PDF wird erstellt …':'PDF erstellen / Vorschau'}</button>
     {error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
-    {url&&<div className="space-y-2"><a href={url} target="_blank" rel="noreferrer" className={dsSecondaryCtaClass()+' w-full'}>PDF öffnen / Vorschau</a><a href={url} download="PRAE-Monatsformulare.pdf" className={dsPrimaryCtaClass()+' w-full'}><Download size={18}/>&nbsp;PDF herunterladen</a></div>}
+    {url&&<div className="space-y-2"><PraeDocumentPreview key={current.month} url={url} label={monthLabel(current.month)} firstPage={months.indexOf(current)*2+1}/><a href={url} download="PRAE-Monatsformulare.pdf" className={dsPrimaryCtaClass()+' w-full'}><Download size={18}/>&nbsp;PDF herunterladen</a></div>}
   </PremiumCard>;
 }

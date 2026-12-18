@@ -3,10 +3,9 @@ import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, CalendarDays, CheckCircle2, Download, ShieldCheck } from 'lucide-react';
 import { useSession } from '../auth/useSession';
 import { supabase } from '../lib/supabaseClient';
-import { isStagingApp } from '../lib/appEnvironment';
 import { PageShell, PremiumCard, SectionTitle } from '../ui';
 import { dsPrimaryCtaClass, dsSecondaryCtaClass } from '../lib/premiumDesignSystem';
-import { PraePdfForm } from '../features/trainerBilling/PraePdfForm';
+import { PraeBlankPreview, PraePdfForm } from '../features/trainerBilling/PraePdfForm';
 import { RATES, MONTHS, localDate, canceled, summarize, downloadPrae, type TrainingEvent, type RateKey } from '../features/trainerBilling/praeExport';
 
 const money=(n:number)=>n.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
@@ -20,7 +19,7 @@ export function TrainerBillingPage():React.ReactElement {
   const {user,effectiveRole,memberships,selectedTeamSeasonId,selectedTeamSeason,loading:sessionLoading}=useSession();
   const authorized=!!user?.id&&!!selectedTeamSeasonId&&trainerRole(effectiveRole)&&memberships.some(m=>m.team_season_id===selectedTeamSeasonId&&trainerRole(m.role));
   if(sessionLoading)return <p className="p-6">Trainerabrechnung wird geladen …</p>;
-  if(!isStagingApp()||!authorized||!selectedTeamSeasonId)return <Navigate to="/app/mehr" replace/>;
+  if(!authorized||!selectedTeamSeasonId)return <Navigate to="/app/mehr" replace/>;
   const label=selectedTeamSeason?.display_name||selectedTeamSeason?.team?.name||'Gewählte Mannschaft';
   return <BillingWorkspace key={user!.id+':'+selectedTeamSeasonId} seasonId={selectedTeamSeasonId} userId={user!.id} teamLabel={label}/>;
 }
@@ -88,7 +87,7 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
     <Link to="/app/mehr" className="inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={17}/> Mehr</Link>
     <SectionTitle subtitle={teamLabel}>Trainerabrechnung</SectionTitle>
     <PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-3">
-      <div className="flex items-center gap-2"><ShieldCheck size={19}/><span className="text-sm font-semibold">Vorbereitung · TEST</span></div>
+      <div className="flex items-center gap-2"><ShieldCheck size={19}/><span className="text-sm font-semibold">Abrechnung vorbereiten</span></div>
       <p className="text-sm opacity-75">Bestätige nur tatsächlich absolvierte Trainings. Die Auswahl ist vorläufig und wird nicht gespeichert.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-semibold"><span>Trainername für Formular</span><input className={field} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Vor- und Nachname"/></label>
@@ -126,8 +125,9 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
     </PremiumCard>}
     <PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-3">
       <h2 className="font-bold">Offizielles PRAE-Formular</h2>
+      <PraeBlankPreview />
       <button type="button" disabled={loading||!!error||!validRange||!rateKey||!name.trim()||count===0} onClick={()=>setShowPdfForm(v=>!v)} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'} aria-expanded={showPdfForm}>{showPdfForm?'Formular schließen (Zusatzdaten löschen)':'Formular fertig ausfüllen / PDF'}</button>
-      <p className="text-sm opacity-75">Je Monat die originale, editierbare Sport-Austria-Excel-Vorlage. Bei mehreren Monaten als ZIP. IBAN, SV-Nummer, Adresse, Geburtsdatum, Zahlungsbestätigung und Unterschriften ergänzt du später direkt in der Datei.</p>
+      <p className="text-sm opacity-75">PDF mit Originalformular und Vorschau; alternativ die editierbare Excel-Vorlage je Monat (mehrere Monate als ZIP). Persönliche Daten kannst du später ergänzen.</p>
       <button type="button" disabled={loading||!!error||!validRange||!rateKey||!name.trim()||count===0} onClick={exportForm} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'}><Download size={18}/>&nbsp;PRAE {months.length>1?'Monatsformulare (ZIP)':'Formular (Excel)'}</button>
       {exportError&&<p role="alert" className="text-sm text-red-400">{exportError}</p>}
       <a className="block text-xs underline opacity-75" href="https://www.sportaustria.at/de/service-center/recht-und-finanzen/aufwandsentschaedigung-und-abrechnungsformulare" target="_blank" rel="noreferrer">Originalvorlage und Hinweise von Sport Austria</a>
