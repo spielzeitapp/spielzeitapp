@@ -147,6 +147,7 @@ await act(async()=>view.unmount());
 globalThis.hallRow=null;
 clock=Date.parse(props.startsAt);
 const duelProps={...props,eventId:'duel-round',defaultMinutes:30,players:props.players.slice(0,5),availableIds:ids.slice(0,5)};
+clock=new Date(duelProps.startsAt).getTime();
 await act(async()=>{view=TestRenderer.create(<HallTrainingPlanner {...duelProps}/>);});
 await act(async()=>view.root.findByProps({'aria-label':'Spielform'}).props.onChange({target:{value:'1'}}));
 assert.equal(view.root.findByProps({'aria-label':'Minuten pro Duell'}).props.value,2);
@@ -167,7 +168,16 @@ for (let index=0; index<10; index++) {
 await click('Tabelle');
 assert(JSON.stringify(view.toJSON()).includes('Sieg '));
 const finishedRound=structuredClone(globalThis.hallRow.day);
+assert(text(view.root.findByProps({'aria-label':'Verbleibende Trainingszeit'})).includes('10:00'));
+const followupSelect=view.root.findByProps({'aria-label':'Minuten für 3 gegen 3'});
+assert.equal(followupSelect.type,'select','scroll selection does not open a keyboard');
+assert.equal(followupSelect.findAllByType('option').length,30);
+
 await act(async()=>view.root.findByProps({'aria-label':'Minuten für 3 gegen 3'}).props.onChange({target:{value:'9'}}));
+assert(JSON.stringify(view.toJSON()).includes('1:00'),'remaining time after selected match');
+clock+=60000;await act(async()=>globalThis.hallTick());
+assert(text(view.root.findByProps({'aria-label':'Verbleibende Trainingszeit'})).includes('9:00'));
+
 await click('3 gegen 3 hinzufügen');
 assert.equal(globalThis.hallRow.day.seconds,540);
 assert.deepEqual(globalThis.hallRow.day.previousDuelRound,finishedRound);
@@ -189,6 +199,9 @@ await click('Spieler 0');
 await click('Spiel beenden');
 const firstTeamGame=structuredClone(globalThis.hallRow.day.games[0]);
 await act(async()=>view.root.findByProps({'aria-label':'Minuten für weiteres Spiel'}).props.onChange({target:{value:'15'}}));
+assert.equal(view.root.findByProps({'aria-label':'Minuten für weiteres Spiel'}).type,'select');
+assert(JSON.stringify(view.toJSON()).includes('über die Trainingsendzeit hinaus'));
+
 await click('Weiteres Spiel hinzufügen');
 assert.equal(globalThis.hallRow.day.games.length,2);
 assert.equal(globalThis.hallRow.day.cycles,2);
