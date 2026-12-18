@@ -15,11 +15,24 @@ export function localDate(iso: string): string {
 export function canceled(event: TrainingEvent): boolean {
   return ['canceled','cancelled','abgesagt'].includes(String(event.status??'').toLowerCase());
 }
-export function summarize(events: TrainingEvent[], checked: ReadonlySet<string>, rate: number): MonthTotal[] {
+/** The accounting period includes the entire current calendar day in Vienna, not just elapsed times. */
+export function isThroughToday(event: TrainingEvent, today = localDate(new Date().toISOString())): boolean {
+  return Number.isFinite(Date.parse(event.starts_at)) && localDate(event.starts_at) <= today;
+}
+/** Bulk selection is limited to the visible date range; canceled and later-day events never count. */
+export function setVisibleTrainingSelection(events: TrainingEvent[], checked: ReadonlySet<string>, select: boolean, today: string): Set<string> {
+  const next = new Set(checked);
+  for (const event of events) {
+    if (!isThroughToday(event,today) || canceled(event)) continue;
+    if (select) next.add(event.id); else next.delete(event.id);
+  }
+  return next;
+}
+export function summarize(events: TrainingEvent[], checked: ReadonlySet<string>, rate: number, today = localDate(new Date().toISOString())): MonthTotal[] {
   const byMonth = new Map<string,MonthTotal>();
   const seen = new Set<string>();
   for (const event of events) {
-    if (seen.has(event.id) || !checked.has(event.id) || canceled(event) || Date.parse(event.starts_at)>=Date.now()) continue;
+    if (seen.has(event.id) || !checked.has(event.id) || canceled(event) || !isThroughToday(event,today)) continue;
     seen.add(event.id);
     const date=localDate(event.starts_at), month=date.slice(0,7), day=Number(date.slice(8));
     const entry=byMonth.get(month)??{month,count:0,total:0,days:{}};

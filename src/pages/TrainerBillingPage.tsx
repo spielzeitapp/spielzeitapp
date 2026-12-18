@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabaseClient';
 import { PageShell, PremiumCard, SectionTitle } from '../ui';
 import { dsPrimaryCtaClass, dsSecondaryCtaClass } from '../lib/premiumDesignSystem';
 import { PraeBlankPreview, PraePdfForm } from '../features/trainerBilling/PraePdfForm';
-import { RATES, MONTHS, localDate, canceled, summarize, downloadPrae, type TrainingEvent, type RateKey } from '../features/trainerBilling/praeExport';
+import { RATES, MONTHS, localDate, canceled, isThroughToday, setVisibleTrainingSelection, summarize, downloadPrae, type TrainingEvent, type RateKey } from '../features/trainerBilling/praeExport';
 
 const money=(n:number)=>n.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
 const monthLabel=(m:string)=>MONTHS[Number(m.slice(5))-1]+' '+m.slice(0,4);
@@ -25,7 +25,8 @@ export function TrainerBillingPage():React.ReactElement {
 }
 
 function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:string;teamLabel:string}):React.ReactElement {
-  const today=localDate(new Date().toISOString()).slice(0,7);
+  const todayDate=localDate(new Date().toISOString());
+  const today=todayDate.slice(0,7);
   const [from,setFrom]=useState(today);
   const [to,setTo]=useState(today);
   const [name,setName]=useState('');
@@ -56,26 +57,32 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
     const load=async()=>{
       try{
         const all:TrainingEvent[]=[];
+        // UTC midnight after the local calendar day safely includes all of today's
+        // Vienna dates; the calendar-date filter below removes any early tomorrow rows.
+        const upperBound=new Date(Date.parse(todayDate+'T00:00:00Z')+86400000).toISOString();
         for(let offset=0;;offset+=500){
           const {data,error:err}=await supabase.from('events').select('id,starts_at,status,location')
             .eq('team_season_id',seasonId).or('kind.eq.training,type.eq.training')
-            .lt('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
+            .lt('starts_at',upperBound).order('starts_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
           if(err)throw err;
           const rows=(data??[]) as TrainingEvent[];
           all.push(...rows);
           if(rows.length<500)break;
           if(offset>=4500)throw new Error('Zu viele Termine für die Vorschau.');
         }
-        if(active)setEvents(all);
+        if(active)setEvents(all.filter(e=>isThroughToday(e,todayDate)));
       }catch(e){if(active)setError(e instanceof Error?e.message:'Trainingstermine konnten nicht geladen werden.');}
       finally{if(active)setLoading(false);}
     };
     void load();
     return()=>{active=false;};
-  },[seasonId]);
-  const filtered=useMemo(()=>validRange?events.filter(e=>{const m=localDate(e.starts_at).slice(0,7);return m>=from&&m<=to;}):[],[events,from,to,validRange]);
+  },[seasonId,todayDate]);
+  const filtered=useMemo(()=>validRange?events.filter(e=>{const m=localDate(e.starts_at).slice(0,7);return m>=from&&m<=to&&isThroughToday(e,todayDate);}):[],[events,from,to,validRange,todayDate]);
   const rate=rateKey?RATES[rateKey]:0;
-  const months=useMemo(()=>summarize(filtered,checked,rate),[filtered,checked,rate]);
+  const months=useMemo(()=>summarize(filtered,checked,rate,todayDate),[filtered,checked,rate,todayDate]);
+  const selectable=filtered.filter(e=>!canceled(e));
+  const selectedInRange=selectable.filter(e=>checked.has(e.id)).length;
+  const upcomingTodaySelected=selectable.some(e=>checked.has(e.id)&&Date.parse(e.starts_at)>Date.now());
   const count=months.reduce((sum,m)=>sum+m.count,0);
   const total=months.reduce((sum,m)=>sum+m.total,0);
   const toggle=(id:string)=>setChecked(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next;});
@@ -88,7 +95,7 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
     <SectionTitle subtitle={teamLabel}>Trainerabrechnung</SectionTitle>
     <PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-3">
       <div className="flex items-center gap-2"><ShieldCheck size={19}/><span className="text-sm font-semibold">Abrechnung vorbereiten</span></div>
-      <p className="text-sm opacity-75">Bestätige nur tatsächlich absolvierte Trainings. Die Auswahl ist vorläufig und wird nicht gespeichert.</p>
+      <p className="text-sm opacity-75">Wähle die absolvierten Trainings aus. Das heutige Training kann vorläufig mit ausgewählt werden. Die Auswahl wird nicht gespeichert.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm font-semibold"><span>Trainername für Formular</span><input className={field} value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Vor- und Nachname"/></label>
         <label className="space-y-1 text-sm font-semibold"><span>Auszahlender Verein (optional)</span><input className={field} value={club} onChange={e=>setClub(e.target.value)} placeholder="Vereinsname"/></label>
@@ -103,7 +110,7 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
       <p className="text-xs opacity-70">Ein Satz pro Export. Bei einem Lizenzwechsel unterschiedliche Zeiträume separat exportieren.</p>
     </PremiumCard>
     <PremiumCard variant="subtle" showAmbientGlow={false} className="grid grid-cols-2 gap-3">
-      <div><p className="text-xs opacity-70">Bestätigte Einheiten</p><p className="text-3xl font-bold tabular-nums">{count}</p></div>
+      <div><p className="text-xs opacity-70">{upcomingTodaySelected?'Ausgewählte Einheiten':'Bestätigte Einheiten'}</p><p className="text-3xl font-bold tabular-nums">{count}</p></div>
       <div><p className="text-xs opacity-70">Abrechnung</p><p className="text-3xl font-bold tabular-nums">{rateKey?money(total):'—'}</p></div>
     </PremiumCard>
     <div className="grid grid-cols-2 gap-2" role="group" aria-label="Ansicht">
@@ -112,17 +119,27 @@ function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:st
     </div>
     {loading?<p className="text-sm opacity-75">Trainings werden geladen …</p>:error?<p role="alert" className="text-sm text-red-400">{error}</p>:
     view==='days'?<PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-2">
-      {filtered.length===0?<p className="text-sm opacity-70">Keine vergangenen Trainings im Zeitraum.</p>:filtered.map(event=>{
+      {filtered.length>0&&<div className="space-y-2 pb-2">
+        <p className="text-xs opacity-75" aria-live="polite">{selectedInRange} von {selectable.length} Trainings ausgewählt</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={selectedInRange===selectable.length} onClick={()=>setChecked(old=>setVisibleTrainingSelection(filtered,old,true,todayDate))} className={dsSecondaryCtaClass()+' min-w-0 disabled:opacity-40'}>Alle auswählen</button>
+          <button type="button" disabled={selectedInRange===0} onClick={()=>setChecked(old=>setVisibleTrainingSelection(filtered,old,false,todayDate))} className={dsSecondaryCtaClass()+' min-w-0 disabled:opacity-40'}>Auswahl aufheben</button>
+        </div>
+      </div>}
+      {filtered.length===0?<p className="text-sm opacity-70">Keine Trainings bis einschließlich heute im Zeitraum.</p>:filtered.map(event=>{
         const isCanceled=canceled(event), marked=checked.has(event.id)&&!isCanceled;
+        const isToday=localDate(event.starts_at)===todayDate;
+        const upcoming=isToday&&Date.parse(event.starts_at)>Date.now();
         return <label key={event.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 px-3 py-3">
           <CalendarDays size={20} className="shrink-0 opacity-70"/>
-          <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{dateLabel(event.starts_at)} · {timeLabel(event.starts_at)}</span><span className="block truncate text-xs opacity-70">{event.location||'Training'}</span><span className="text-xs opacity-75">{isCanceled?'Abgesagt':marked?'Anwesend bestätigt':'Anwesenheit bestätigen'}</span></span>
+          <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{dateLabel(event.starts_at)} · {timeLabel(event.starts_at)} {isToday&&<span className="text-xs font-semibold text-[rgb(var(--club-accent-text-rgb))]"> · Heute</span>}</span><span className="block truncate text-xs opacity-70">{event.location||'Training'}</span><span className="text-xs opacity-75">{isCanceled?'Abgesagt':upcoming?(marked?'Geplant · vorläufig ausgewählt':'Geplant · vorläufig auswählbar'):marked?'Anwesend bestätigt':'Anwesenheit bestätigen'}</span></span>
           {isCanceled?<span className="text-xs opacity-60">0 €</span>:<><span className="shrink-0 text-sm font-bold">{marked&&rateKey?money(rate):'—'}</span><input type="checkbox" className="h-5 w-5 shrink-0 accent-[rgb(var(--club-accent-text-rgb))]" checked={marked} onChange={()=>toggle(event.id)} aria-label={'Anwesenheit am '+dateLabel(event.starts_at)}/></>}
         </label>;
       })}
     </PremiumCard>:<PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-2">
       {months.length===0?<p className="text-sm opacity-70">Noch keine Anwesenheiten bestätigt.</p>:months.map(m=><div key={m.month} className="flex items-center gap-3 border-b border-white/10 py-3 last:border-0"><CheckCircle2 size={20} className="shrink-0"/><div className="flex-1"><p className="font-bold">{monthLabel(m.month)}</p><p className="text-xs opacity-70">{m.count} Einheiten · {Object.keys(m.days).length} Einsatztage</p></div><p className="font-bold">{rateKey?money(m.total):'—'}</p></div>)}
     </PremiumCard>}
+    {upcomingTodaySelected&&<p role="status" className="text-sm opacity-80">Ein heutiges Training ist noch geplant. Verwende die Abrechnung erst nach tatsächlich absolviertem Training.</p>}
     <PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-3">
       <h2 className="font-bold">Offizielles PRAE-Formular</h2>
       <PraeBlankPreview />
