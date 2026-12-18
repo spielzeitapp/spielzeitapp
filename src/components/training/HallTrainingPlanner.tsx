@@ -253,6 +253,22 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
   const plannedStart = new Date(startsAt).getTime() + (hallTimeMinutes(day.plannedStartTime ?? eventClock) - hallTimeMinutes(eventClock)) * 60000;
   const timing = hallTiming(day, plannedStart, now);
   const clockLabel = (stamp: number) => new Date(stamp).toLocaleTimeString('de-AT', { timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit' });
+  // The original training window stays fixed even if the first 3v3 game is shorter.
+  const originalRound = activeDay.previousDuelRound ?? activeDay;
+  const trainingStart = new Date(startsAt).getTime() + (hallTimeMinutes(originalRound.plannedStartTime ?? eventClock) - hallTimeMinutes(eventClock)) * 60000;
+  const trainingDeadline = trainingStart + originalRound.total * 1000;
+  const trainingRemaining = Math.max(0, Math.ceil((trainingDeadline - Math.max(now, trainingStart)) / 1000));
+  const latestFinish = Math.max(0, ...day.games.map(game => game.finishedAt ?? 0));
+  const followupStart = Math.max(now, latestFinish + (isDuel ? 0 : day.pause) * 1000, plannedStart);
+  const followupEnd = followupStart + Number(followupMinutes) * 60000;
+  const followupOvertime = Math.max(0, Math.ceil((followupEnd - trainingDeadline) / 1000));
+  const minuteOptions = Array.from({ length: 30 }, (_, i) => <option key={i + 1} value={String(i + 1)}>{i + 1} Min.</option>);
+  const followupPicker = (label: string) => <div className="space-y-2">
+    <label className="block text-[15px] font-semibold">{label}<select aria-label={label} className={`${input} mt-1`} value={followupMinutes} disabled={busy} onChange={e => setFollowupMinutes(e.target.value)}>{minuteOptions}</select></label>
+    <div className="hall-plan-metrics"><div><small>Noch Trainingszeit</small><strong>{hallClock(trainingRemaining)} Min.</strong></div><div><small>Spielende bei Start jetzt</small><strong>{clockLabel(followupEnd)} Uhr</strong></div></div>
+    {followupOvertime > 0 ? <p className="text-amber-200">Das Spiel dauert {hallClock(followupOvertime)} Min. über die Trainingsendzeit hinaus.</p> : <p>Danach bleiben noch {hallClock(Math.max(0, Math.floor((trainingDeadline - followupEnd) / 1000)))} Min. Trainingszeit.</p>}
+  </div>;
+
   const playerTimes = hallPlayerTimes(day, now);
   const reliableTimes = playerTimes.players.filter(p => !p.estimated && !p.incomplete);
   const spread = reliableTimes.length > 1 ? Math.max(...reliableTimes.map(p => p.seconds)) - Math.min(...reliableTimes.map(p => p.seconds)) : 0;
@@ -265,15 +281,10 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
     next.games.push({ home: 0, away: 1, seconds, status: 'pending', elapsed: 0, runningSince: null, goals: [] });
     next.cycles = next.games.length;
     const total = hallPlanSeconds(next);
-    // Keep the booked end time unless the trainer explicitly chooses to play longer.
-    const round = day.previousDuelRound;
-    const roundStart = round ? new Date(startsAt).getTime() + (hallTimeMinutes(round.plannedStartTime ?? eventClock) - hallTimeMinutes(eventClock)) * 60000 : plannedStart;
-    const bookedEnd = Math.max(plannedStart + day.total * 1000, round ? roundStart + round.total * 1000 : 0);
-    const latestFinish = Math.max(...day.games.map(game => game.finishedAt ?? 0));
-    const newStart = Math.max(Date.now(), latestFinish + day.pause * 1000, plannedStart);
-    const projectedEnd = newStart + seconds * 1000;
-    if (projectedEnd > bookedEnd && !window.confirm(`Das weitere Spiel endet voraussichtlich nach der geplanten Endzeit (${clockLabel(bookedEnd)} Uhr). Trotzdem hinzufügen?`)) return;
-    next.total = Math.max(day.total, Math.ceil((Math.max(bookedEnd, projectedEnd) - plannedStart) / 60000) * 60);
+    // An overtime match must never silently move the booked training deadline.
+    const projectedEnd = Math.max(Date.now(), latestFinish + day.pause * 1000, plannedStart) + seconds * 1000;
+    if (projectedEnd > trainingDeadline && !window.confirm(`Das weitere Spiel endet voraussichtlich nach der geplanten Endzeit (${clockLabel(trainingDeadline)} Uhr). Trotzdem hinzufügen?`)) return;
+    next.total = Math.max(day.total, Math.ceil((trainingDeadline - plannedStart) / 60000) * 60);
     if (next.total > 10800) { setError('Der gesamte Spielplan darf höchstens 180 Minuten dauern.'); return; }
     next.buffer = Math.max(0, next.total - total);
     if (await persist(next)) { init(next); setTab(reassign ? 'teams' : 'games'); }
@@ -431,6 +442,10 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
           onClick={() => { if (showingPrevious) { setViewPrevious(false); setTab('games'); } }}>3 gegen 3</button>
       </div> : null}
       <div className="hall-section-tabs" role="group" aria-label="Hallenspieltag Bereiche">{(['teams', 'games', 'table', 'times'] as const).map((key, i) => showingPrevious && key === 'teams' ? null : <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} className={`${button} flex-1 px-2 ${tab === key ? 'sz-club-tab-active' : ''}`}>{[duelConfig ? 'Spieler' : 'Teams', 'Spielplan', 'Tabelle', 'Statistik'][i]}</button>)}</div>
+      {saved && <section className="hall-timing-notice" aria-label="Verbleibende Trainingszeit">
+        <strong><Clock3 size={18} aria-hidden />{trainingRemaining > 0 ? `Noch ${hallClock(trainingRemaining)} Min. Trainingszeit` : 'Trainingsendzeit erreicht'}</strong>
+        <p>Trainingsende {clockLabel(trainingDeadline)} Uhr</p>
+      </section>}
       {saved && timing.projectedEnd && !completed ? <section className={`hall-timing-notice ${timing.delay > 0 ? 'is-delayed' : ''}`} role="status">
         <strong><Clock3 size={18} aria-hidden />{timing.delay > 0 ? `${Math.ceil(timing.delay / 60)} Min. über der Endzeit` : 'Im Zeitplan'}</strong>
         <p>Geplantes Ende {clockLabel(timing.deadline)} · voraussichtlich {clockLabel(timing.projectedEnd)} Uhr</p>
@@ -633,7 +648,7 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
             <label htmlFor="hall-game-minutes"><Clock3 size={16} aria-hidden />Spielzeit vor Anpfiff</label>
             <div className="hall-duration-fields">
               <button type="button" aria-label="Spielzeit um eine Minute verkürzen" disabled={busy || draftSeconds - 60 < 60} onClick={() => setDurationMinutes(value => value - 1)}>−</button>
-              <label><input id="hall-game-minutes" aria-label="Spielzeit Minuten" type="number" min={1} max={30} value={durationMinutes} disabled={busy} onChange={e => setDurationMinutes(Number(e.target.value))} /><span>Min.</span></label><span>:</span>
+              <label><select id="hall-game-minutes" aria-label="Spielzeit Minuten" value={durationMinutes} disabled={busy} onChange={e => setDurationMinutes(Number(e.target.value))}>{Array.from({ length: 30 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select><span>Min.</span></label><span>:</span>
               <label><select aria-label="Spielzeit Sekunden" value={durationSeconds} disabled={busy} onChange={e => setDurationSeconds(Number(e.target.value))}>{Array.from({ length: 12 }, (_, i) => i * 5).map(value => <option key={value} value={value}>{String(value).padStart(2, '0')}</option>)}</select><span>Sek.</span></label>
               <button type="button" aria-label="Spielzeit um eine Minute verlängern" disabled={busy || draftSeconds + 60 > 1800} onClick={() => setDurationMinutes(value => value + 1)}>+</button>
             </div>
@@ -648,7 +663,7 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
         {nextIndex < 0 && !current ? <p role="status" className="text-[18px] font-bold text-emerald-300">{isDuel ? 'Duellrunde abgeschlossen ✓' : canAppendGame ? 'Alle geplanten Spiele beendet ✓' : 'Hallenspieltag abgeschlossen ✓'}</p> : null}
         {canAppendGame && !readOnly ? <section className="hall-plan-summary">
           <header><Clock3 size={18} aria-hidden /><strong>Weiteres Spiel</strong></header>
-          <label>Spielzeit in Minuten<input aria-label="Minuten für weiteres Spiel" className={input} type="number" min={1} max={30} step={1} value={followupMinutes} onChange={e => setFollowupMinutes(e.target.value)} /></label>
+          {followupPicker("Minuten für weiteres Spiel")}
           <p>Die bisherigen Ergebnisse, Aufstellungen und Einsatzzeiten bleiben erhalten.</p>
           <button type="button" className={`${button} sz-club-tab-active`} disabled={busy || loading || dirty || configDirty || !ready || !/^\d+$/.test(followupMinutes) || Number(followupMinutes) < 1 || Number(followupMinutes) > 30} onClick={() => void appendGame()}>Weiteres Spiel hinzufügen</button>
           <button type="button" className={`${button} w-full`} disabled={busy || loading || dirty || configDirty || !ready || !/^\d+$/.test(followupMinutes) || Number(followupMinutes) < 1 || Number(followupMinutes) > 30} onClick={() => void appendGame(true)}>Weiteres Spiel · Teams neu einteilen</button>
@@ -668,11 +683,15 @@ export function HallTrainingPlanner({ eventId, startsAt, players, availableIds: 
       </> : null}
       {isDuel && completed && !readOnly && (tab === 'games' || tab === 'table') ? <section className="hall-plan-summary">
         <header><Clock3 size={18} aria-hidden /><strong>Weiterer Spielblock · 3 gegen 3</strong></header>
-        <label>Minuten für 3 gegen 3<input aria-label="Minuten für 3 gegen 3" className={input} type="number" min={1} max={30} step={1} value={followupMinutes} onChange={e => setFollowupMinutes(e.target.value)} /></label>
+        {followupPicker("Minuten für 3 gegen 3")}
         <p>Die Duellergebnisse und die Tabelle bleiben abrufbar. Einen mitspielenden Trainer kannst du bei der Teameinteilung hinzufügen.</p>
         <button type="button" className={`${button} sz-club-tab-active`} disabled={busy || dirty || configDirty || !/^\d+$/.test(followupMinutes) || Number(followupMinutes) < 1 || Number(followupMinutes) > 30}
           onClick={async () => {
+            if (Date.now() + Number(followupMinutes) * 60000 > trainingDeadline && !window.confirm(`Das Spiel endet nach der geplanten Trainingsendzeit (${clockLabel(trainingDeadline)} Uhr). Trotzdem hinzufügen?`)) return;
             const next = createHallFollowupMatch(day, availableIds, Number(followupMinutes), clockLabel(Date.now()));
+            // The chosen match length and remaining training window are independent.
+            next.total = Math.max(next.total, Math.ceil((trainingDeadline - Date.now()) / 60000) * 60);
+            next.buffer = Math.max(0, next.total - hallPlanSeconds(next));
             if (await persist(next)) {
               init(next);
               armedGame.current = null;
