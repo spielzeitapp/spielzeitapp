@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabaseClient';
 import { isStagingApp } from '../lib/appEnvironment';
 import { PageShell, PremiumCard, SectionTitle } from '../ui';
 import { dsPrimaryCtaClass, dsSecondaryCtaClass } from '../lib/premiumDesignSystem';
+import { PraePdfForm } from '../features/trainerBilling/PraePdfForm';
 import { RATES, MONTHS, localDate, canceled, summarize, downloadPrae, type TrainingEvent, type RateKey } from '../features/trainerBilling/praeExport';
 
 const money=(n:number)=>n.toLocaleString('de-AT',{style:'currency',currency:'EUR'});
@@ -16,19 +17,29 @@ const field='w-full min-h-11 rounded-xl border border-white/15 bg-black/10 px-3 
 const trainerRole=(r:string)=>['trainer','co_trainer','head_coach','admin'].includes(r.trim().toLowerCase());
 
 export function TrainerBillingPage():React.ReactElement {
-  const {user,effectiveRole,memberships,selectedTeamSeasonId,selectedTeamSeason}=useSession();
+  const {user,effectiveRole,memberships,selectedTeamSeasonId,selectedTeamSeason,loading:sessionLoading}=useSession();
   const authorized=!!user?.id&&!!selectedTeamSeasonId&&trainerRole(effectiveRole)&&memberships.some(m=>m.team_season_id===selectedTeamSeasonId&&trainerRole(m.role));
+  if(sessionLoading)return <p className="p-6">Trainerabrechnung wird geladen …</p>;
   if(!isStagingApp()||!authorized||!selectedTeamSeasonId)return <Navigate to="/app/mehr" replace/>;
   const label=selectedTeamSeason?.display_name||selectedTeamSeason?.team?.name||'Gewählte Mannschaft';
-  return <BillingWorkspace key={user!.id+':'+selectedTeamSeasonId} seasonId={selectedTeamSeasonId} teamLabel={label}/>;
+  return <BillingWorkspace key={user!.id+':'+selectedTeamSeasonId} seasonId={selectedTeamSeasonId} userId={user!.id} teamLabel={label}/>;
 }
 
-function BillingWorkspace({seasonId,teamLabel}:{seasonId:string;teamLabel:string}):React.ReactElement {
+function BillingWorkspace({seasonId,userId,teamLabel}:{seasonId:string;userId:string;teamLabel:string}):React.ReactElement {
   const today=localDate(new Date().toISOString()).slice(0,7);
   const [from,setFrom]=useState(today);
   const [to,setTo]=useState(today);
   const [name,setName]=useState('');
   const [club,setClub]=useState('');
+  useEffect(()=>{
+    let active=true;
+    void supabase.from('profiles').select('first_name,last_name,display_name').eq('id',userId).maybeSingle().then(({data,error})=>{
+      if(!active||error||!data)return;
+      const full=[data.first_name,data.last_name].filter(Boolean).join(' ').trim()||String(data.display_name??'').trim();
+      if(full&&!/@|^spielzeitapp$/i.test(full))setName(current=>current||full);
+    });
+    return()=>{active=false;};
+  },[userId]);
   const [rateKey,setRateKey]=useState<RateKey|''>('');
   const [view,setView]=useState<'days'|'months'>('days');
   const [events,setEvents]=useState<TrainingEvent[]>([]);
@@ -36,6 +47,8 @@ function BillingWorkspace({seasonId,teamLabel}:{seasonId:string;teamLabel:string
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [exportError,setExportError]=useState('');
+  const [showPdfForm,setShowPdfForm]=useState(false);
+  useEffect(()=>{if(showPdfForm)document.getElementById('prae-pdf-form')?.scrollIntoView({behavior:'smooth',block:'start'});},[showPdfForm]);
   const validRange=!!from&&!!to&&from<=to&&to<=today;
   useEffect(()=>{
     let active=true;
@@ -113,10 +126,12 @@ function BillingWorkspace({seasonId,teamLabel}:{seasonId:string;teamLabel:string
     </PremiumCard>}
     <PremiumCard variant="subtle" showAmbientGlow={false} className="space-y-3">
       <h2 className="font-bold">Offizielles PRAE-Formular</h2>
+      <button type="button" disabled={loading||!!error||!validRange||!rateKey||!name.trim()||count===0} onClick={()=>setShowPdfForm(v=>!v)} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'} aria-expanded={showPdfForm}>{showPdfForm?'Formular schließen (Zusatzdaten löschen)':'Formular fertig ausfüllen / PDF'}</button>
       <p className="text-sm opacity-75">Je Monat die originale, editierbare Sport-Austria-Excel-Vorlage. Bei mehreren Monaten als ZIP. IBAN, SV-Nummer, Adresse, Geburtsdatum, Zahlungsbestätigung und Unterschriften ergänzt du später direkt in der Datei.</p>
       <button type="button" disabled={loading||!!error||!validRange||!rateKey||!name.trim()||count===0} onClick={exportForm} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'}><Download size={18}/>&nbsp;PRAE {months.length>1?'Monatsformulare (ZIP)':'Formular (Excel)'}</button>
       {exportError&&<p role="alert" className="text-sm text-red-400">{exportError}</p>}
       <a className="block text-xs underline opacity-75" href="https://www.sportaustria.at/de/service-center/recht-und-finanzen/aufwandsentschaedigung-und-abrechnungsformulare" target="_blank" rel="noreferrer">Originalvorlage und Hinweise von Sport Austria</a>
     </PremiumCard>
+    {showPdfForm && !loading && !error && validRange && !!rateKey && !!name.trim() && count>0 && <div id="prae-pdf-form" className="scroll-mt-24"><PraePdfForm months={months} name={name} club={club}/></div>}
   </PageShell>;
 }
