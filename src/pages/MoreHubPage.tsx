@@ -514,6 +514,15 @@ export const MoreHubPage: React.FC = () => {
           </HubRowLink>
         )}
 
+        {showTrainerTools && isStagingApp() ? (
+          <HubRowLink to="/app/mehr/trainer/abrechnung" className={dsPanelRowClass()} isDemo={isDemo}>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-center gap-3"><CalendarDays className="h-5 w-5 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden/><span>Trainerabrechnung</span></span>
+              <span className="pl-8 text-[11px] text-white/45">Trainingstage, Monate und PRAE-Formular</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-white/40" aria-hidden/>
+          </HubRowLink>
+        ) : null}
         {showTrainerTools ? (
           <HubRowLink
             to="/app/mehr/trainer/erinnerungen"
