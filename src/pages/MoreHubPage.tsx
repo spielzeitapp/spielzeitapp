@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Camera, CalendarDays, CalendarRange, ChevronRight, Dumbbell, Music2, Link2, Settings, Smartphone, Users, Wrench } from 'lucide-react';
+import { Bell, Camera, CalendarDays, CalendarRange, ChevronRight, Dumbbell, Music2, Link2, Settings, Shield, Smartphone, Users, Wrench } from 'lucide-react';
 import { useSession } from '../auth/useSession';
 import { HomeScreenGuide } from '../components/HomeScreenGuide';
 import { useUnreadCount } from '../hooks/useUnreadCount';
@@ -16,7 +16,7 @@ import { canSeeAppPlatzbelegung } from '../lib/appPlatzAccess';
 import { dsGlassToggleTrack, dsPanelRowClass, dsPrimaryCtaClass, dsSecondaryCtaClass } from '../lib/premiumDesignSystem';
 import { canAccessManager } from '../manager/canAccessManager';
 import { isPlatformAdminBackendRole } from '../manager/managerWorkMode';
-import { PageShell, PremiumButton, PremiumCard, SectionTitle } from '../ui';
+import { PageShell, PremiumCard, SectionTitle } from '../ui';
 import { cn } from '../ui/lib/cn';
 import { useDemoMode } from '../demo/DemoContext';
 import { resetDemoTourState } from '../demo/demoTourState';
@@ -156,6 +156,7 @@ export const MoreHubPage: React.FC = () => {
   const showParentAccessLink = !isDemo && canViewParentLinks(normalizeRole(effectiveRole));
   /** Push-/Reminder-Debug in der Demo immer aus — keine echten Writes/Pushes. */
   const showDebugHubButtons = !isDemo && showMehrHubDebugButtons(backendRole, effectiveRole);
+  const showAdministrationSection = showDebugHubButtons || (showTrainerToolsSection && showPreviewLink);
   const unreadCountRaw = useUnreadCount(user?.id);
   const unreadCount = isDemo ? 0 : unreadCountRaw;
 
@@ -201,6 +202,7 @@ export const MoreHubPage: React.FC = () => {
 
   const [teamAdminOpen, setTeamAdminOpen] = useState(false);
   const [trainerToolsOpen, setTrainerToolsOpen] = useState(false);
+  const [administrationOpen, setAdministrationOpen] = useState(false);
   const [hapticOn, setHapticOn] = useState(true);
 
   useEffect(() => {
@@ -448,6 +450,32 @@ export const MoreHubPage: React.FC = () => {
                       <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
                     </HubRowLink>
                   ) : null}
+                  {isStagingApp() ? (
+                    <HubRowLink to="/app/mehr/trainer/abrechnung" className={subRowClass} isDemo={isDemo}>
+                      <span className="flex min-w-0 items-start gap-2">
+                        <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span>Trainerabrechnung</span>
+                          <span className="text-[11px] font-normal leading-snug text-white/45">
+                            Trainingstage, Monate und PRAE-Formular
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
+                    </HubRowLink>
+                  ) : null}
+                  <HubRowLink to="/app/mehr/trainer/erinnerungen" className={subRowClass} isDemo={isDemo}>
+                    <span className="flex min-w-0 items-start gap-2">
+                      <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span>Automatische Erinnerungen</span>
+                        <span className="text-[11px] font-normal leading-snug text-white/45">
+                          Training, Match, Push und Badge einstellen
+                        </span>
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
+                  </HubRowLink>
                   <HubRowLink to="/app/mehr/trainer/team-push" className={subRowClass} isDemo={isDemo}>
                     <span>Team-Push</span>
                     <ChevronRight className="h-4 w-4 text-white/35" aria-hidden />
@@ -456,15 +484,47 @@ export const MoreHubPage: React.FC = () => {
                     <span>Vorlagen</span>
                     <ChevronRight className="h-4 w-4 text-white/35" aria-hidden />
                   </HubRowLink>
-                  {showDebugHubButtons && (
+                    </>
+                  ) : null}
+                </div>
+              </PremiumCard>
+            )}
+          </div>
+        )}
+
+        {showAdministrationSection && (
+          <div className="space-y-1.5 pt-1 md:col-span-2 lg:col-span-3">
+            <button
+              type="button"
+              className={dsPanelRowClass()}
+              onClick={() => setAdministrationOpen((v) => !v)}
+              aria-expanded={administrationOpen}
+            >
+              <span className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
+                <span>Administration</span>
+              </span>
+              <ChevronRight
+                className={cn('h-5 w-5 text-white/40 transition-transform', administrationOpen && 'rotate-90')}
+                aria-hidden
+              />
+            </button>
+            {administrationOpen && (
+              <PremiumCard variant="subtle" showAmbientGlow={false} className="!p-1.5">
+                <div className="flex flex-col gap-1.5">
+                  {showTrainerTools && showDebugHubButtons && (
                     <button type="button" onClick={runParentsPushDebug} className={subRowClass}>
                       <span>Direkt-Push Debug</span>
                       <ChevronRight className="h-4 w-4 text-white/35" aria-hidden />
                     </button>
                   )}
-                    </>
-                  ) : null}
-                  {showPreviewLink && (
+                  {showDebugHubButtons && (
+                    <button type="button" onClick={runReminderTest} className={subRowClass}>
+                      <span>Reminder testen</span>
+                      <ChevronRight className="h-4 w-4 text-white/35" aria-hidden />
+                    </button>
+                  )}
+                  {showTrainerToolsSection && showPreviewLink && (
                     <HubRowLink to="/app/mehr/trainer/preview" className={subRowClass} isDemo={isDemo}>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span>Rollen-Vorschau (nur Plattformadmin)</span>
@@ -513,34 +573,6 @@ export const MoreHubPage: React.FC = () => {
             <ChevronRight className="h-5 w-5 text-white/40" aria-hidden />
           </HubRowLink>
         )}
-
-        {showTrainerTools && isStagingApp() ? (
-          <HubRowLink to="/app/mehr/trainer/abrechnung" className={dsPanelRowClass()} isDemo={isDemo}>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="flex items-center gap-3"><CalendarDays className="h-5 w-5 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden/><span>Trainerabrechnung</span></span>
-              <span className="pl-8 text-[11px] text-white/45">Trainingstage, Monate und PRAE-Formular</span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-white/40" aria-hidden/>
-          </HubRowLink>
-        ) : null}
-        {showTrainerTools ? (
-          <HubRowLink
-            to="/app/mehr/trainer/erinnerungen"
-            className={dsPanelRowClass()}
-            isDemo={isDemo}
-          >
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="flex items-center gap-3">
-                <Bell className="h-5 w-5 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
-                <span>Automatische Erinnerungen</span>
-              </span>
-              <span className="pl-8 text-[11px] font-normal text-white/45">
-                Training, Match, Push und Badge einstellen
-              </span>
-            </span>
-            <ChevronRight className="h-5 w-5 text-white/40" aria-hidden />
-          </HubRowLink>
-        ) : null}
 
         <HubRowLink to="/app/profile" className={dsPanelRowClass()} isDemo={isDemo}>
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -638,20 +670,6 @@ export const MoreHubPage: React.FC = () => {
         </PremiumCard>
       )}
 
-      {showDebugHubButtons && (
-        <PremiumButton
-          type="button"
-          variant="subtle"
-          fullWidth
-          onClick={runReminderTest}
-          className={cn(
-            'mt-6 text-[16px] font-semibold',
-            'shadow-[0_0_28px_rgb(var(--club-accent-text-rgb)/0.12)] hover:shadow-[0_0_32px_rgb(var(--club-accent-text-rgb)/0.16)]',
-          )}
-        >
-          <span>🔔 Reminder testen</span>
-        </PremiumButton>
-      )}
     </PageShell>
   );
 };
