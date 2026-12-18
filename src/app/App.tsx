@@ -104,6 +104,7 @@ import { DEMO_MATCH_ID_LIVE } from '../demo/demoDataSource';
 
 const PublicExchangePage = React.lazy(() => import('../features/club/PublicExchangePage'));
 const UscClubApp = React.lazy(() => import('../features/club/UscClubApp').then(m => ({default:m.UscClubApp})));
+const TrainerBillingPage = React.lazy(() => import('../pages/TrainerBillingPage').then(m => ({ default: m.TrainerBillingPage })));
 const ClubExchangePage = React.lazy(() => import('../pages/ClubExchangePage').then(m => ({default:m.ClubExchangePage})));
 
 /** /demo/players/:playerId → produktive TeamPage mit Profil-Modal */
@@ -359,6 +360,7 @@ function InternalRoutes(): React.ReactElement {
           <Route path="trainer/team-push" element={<TrainerTeamPushPage />} />
           <Route path="trainer/vorlagen" element={<TrainerTemplatesPage />} />
           <Route path="trainer/erinnerungen" element={<TrainerRemindersPage />} />
+          <Route path="trainer/abrechnung" element={<React.Suspense fallback={<p className="p-6">Trainerabrechnung wird geladen …</p>}><TrainerBillingPage /></React.Suspense>} />
           <Route path="trainer/preview" element={<TrainerPreviewPage />} />
           <Route path="seasons" element={<SeasonManagerEntry />} />
           <Route path="championship" element={<SeasonManagerEntry championship />} />
