@@ -450,7 +450,6 @@ export const MoreHubPage: React.FC = () => {
                       <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
                     </HubRowLink>
                   ) : null}
-                  {isStagingApp() ? (
                     <HubRowLink to="/app/mehr/trainer/abrechnung" className={subRowClass} isDemo={isDemo}>
                       <span className="flex min-w-0 items-start gap-2">
                         <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
@@ -463,7 +462,6 @@ export const MoreHubPage: React.FC = () => {
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-white/35" aria-hidden />
                     </HubRowLink>
-                  ) : null}
                   <HubRowLink to="/app/mehr/trainer/erinnerungen" className={subRowClass} isDemo={isDemo}>
                     <span className="flex min-w-0 items-start gap-2">
                       <Bell className="mt-0.5 h-4 w-4 shrink-0 text-[rgb(var(--club-accent-text-rgb))]" aria-hidden />
