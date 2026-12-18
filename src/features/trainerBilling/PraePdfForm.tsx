@@ -16,11 +16,11 @@ const ORIGINAL_PRAE_PDF = '/prae-formular-2023-10.pdf';
 
 /** Render the actual PDF, not an HTML imitation. Canvas also works on mobile browsers
  * that do not display multi-page PDFs inside an iframe. */
-export function PraeDocumentPreview({url,label,firstPage=1}:{url:string;label:string;firstPage?:number}):React.ReactElement {
+export function PraeDocumentPreview({url,label,firstPage=1,pageCount=2}:{url:string;label:string;firstPage?:number;pageCount?:1|2}):React.ReactElement {
   const [offset,setOffset]=useState(0);
   const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
   const canvasRef=useRef<HTMLCanvasElement>(null);
-  const pageNumber=firstPage+offset;
+  const pageNumber=firstPage+(pageCount===2?offset:0);
   useEffect(()=>{
     let active=true;
     let loadingTask:PDFDocumentLoadingTask|undefined;
@@ -60,12 +60,12 @@ export function PraeDocumentPreview({url,label,firstPage=1}:{url:string;label:st
     return()=>{active=false;controller.abort();rendering?.cancel();if(loadingTask)void loadingTask.destroy().catch(()=>{});};
   },[url,pageNumber]);
   return <section className="space-y-3 rounded-xl border border-white/10 p-2 sm:p-3" aria-label="PDF-Vorschau">
-    <div className="flex items-center justify-between gap-2"><h3 className="min-w-0 text-sm font-bold">{label}</h3><span className="shrink-0 text-xs opacity-70">Seite {offset+1}/2</span></div>
-    <div className="flex items-center justify-between gap-2">
+    <div className="flex items-center justify-between gap-2"><h3 className="min-w-0 text-sm font-bold">{label}</h3>{pageCount===2&&<span className="shrink-0 text-xs opacity-70">Seite {offset+1}/2</span>}</div>
+    {pageCount===2&&<div className="flex items-center justify-between gap-2">
       <button type="button" className={dsSecondaryCtaClass()+' disabled:opacity-30'} disabled={offset===0} onClick={()=>setOffset(0)} aria-label="Formular"><ChevronLeft size={18}/></button>
       <span className="text-center text-xs font-semibold">{offset===0?'Abrechnungsformular':'Datenschutz'}</span>
       <button type="button" className={dsSecondaryCtaClass()+' disabled:opacity-30'} disabled={offset===1} onClick={()=>setOffset(1)} aria-label="Datenschutzseite"><ChevronRight size={18}/></button>
-    </div>
+    </div>}
     {status==='loading'&&<p role="status" className="py-6 text-center text-sm">PDF-Vorschau wird geladen …</p>}
     {status==='error'&&<p role="alert" className="py-3 text-center text-sm">Die Vorschau konnte nicht angezeigt werden. Das Original lässt sich im Vollbild öffnen.</p>}
     <canvas ref={canvasRef} role="img" aria-label={label+' – '+(offset===0?'Abrechnungsformular':'Datenschutzseite')} className={'h-auto w-full rounded-sm bg-white '+(status==='ready'?'block':'hidden')}/>
@@ -151,9 +151,9 @@ export function PraePdfForm({months,name,club}:Props):React.ReactElement {
     <label className="block space-y-1 text-sm font-semibold"><span>PRAE-Bezug</span><select className={field} value={options.singleSource??''} onChange={e=>declaration('singleSource',e.target.value)}><option value="">Offen lassen</option><option value="yes">Ja (Einfachbezug)</option><option value="no">Nein (Mehrfachbezug)</option></select></label>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!options.transfer} onChange={e=>declaration('transfer',e.target.checked)}/>Überweisung als Zahlungsmodalität markieren</label>
     {months.some(m=>declarations[m.month]?.transfer)&&!personal.iban.trim()&&<p className="text-xs text-red-400">Bitte für Überweisung eine IBAN eintragen oder Zahlungsmodalität offen lassen.</p>}
-    <p className="text-xs opacity-70">Das PDF enthält alle {months.length} ausgewählten Monatsformulare inklusive der Datenschutzseite der Vorlage. Der Verein ergänzt seine Datenschutzangaben.</p>
+    <p className="text-xs opacity-70">Das PDF enthält {months.length} Abrechnungsseiten (eine pro Monat). Die Datenschutzinformation bleibt separat im Originalformular verfügbar.</p>
     <button type="button" disabled={!enough||busy} onClick={generate} className={dsPrimaryCtaClass()+' w-full disabled:opacity-40'}><FileText size={18}/>&nbsp;{busy?'PDF wird erstellt …':'PDF erstellen / Vorschau'}</button>
     {error&&<p role="alert" className="text-sm text-red-400">{error}</p>}
-    {url&&<div className="space-y-2"><PraeDocumentPreview key={current.month} url={url} label={monthLabel(current.month)} firstPage={months.indexOf(current)*2+1}/><a href={url} download="PRAE-Monatsformulare.pdf" className={dsPrimaryCtaClass()+' w-full'}><Download size={18}/>&nbsp;PDF herunterladen</a></div>}
+    {url&&<div className="space-y-2"><PraeDocumentPreview key={current.month} url={url} label={monthLabel(current.month)} firstPage={months.indexOf(current)+1} pageCount={1}/><a href={url} download="PRAE-Monatsformulare.pdf" className={dsPrimaryCtaClass()+' w-full'}><Download size={18}/>&nbsp;PDF herunterladen</a><a href={ORIGINAL_PRAE_PDF} target="_blank" rel="noreferrer" className="block text-center text-xs underline opacity-75">Originalformular mit Datenschutzanhang separat öffnen</a></div>}
   </PremiumCard>;
 }

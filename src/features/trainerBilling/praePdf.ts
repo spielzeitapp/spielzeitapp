@@ -19,8 +19,9 @@ export async function makePraePdf(template: Uint8Array, months: MonthTotal[], na
   const decimal=(n:number)=>n.toLocaleString('de-AT',{minimumFractionDigits:2,maximumFractionDigits:2});
   const birth=personal.birthDate?personal.birthDate.split('-').reverse().join('.'):'';
   for(const month of months){
-    const [page,privacy]=await doc.copyPages(source,[0,1]);
-    doc.addPage(page);doc.addPage(privacy);
+    // Export only the monthly accounting sheet; privacy information remains accessible in the original.
+    const [page]=await doc.copyPages(source,[0]);
+    doc.addPage(page);
     const h=page.getHeight();
     function text(value:string,x:number,baseline:number,maxWidth:number,size=10,align:'left'|'center'|'right'='left'){
       if(!value.trim())return;
