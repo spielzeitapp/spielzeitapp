@@ -17,7 +17,7 @@ try{
  await act(async()=>{view=TestRenderer.create(mount())});
  const nav=()=>view.root.findByProps({'aria-label':'Turnierübersicht'});
  const navButton=label=>nav().findAllByType('button').find(b=>txt(b).trim()===label);
- assert.equal(navButton('Spielplan').props['aria-pressed'],true);
+ assert.equal(navButton('Mein Team').props['aria-pressed'],true);
  assert.equal(navButton('Tabellen').props['aria-pressed'],false);
  assert.equal(navButton('Torschützen').props['aria-pressed'],false);
  const match=view.root.findByProps({className:'audience-match'});
@@ -26,7 +26,7 @@ try{
  assert.equal(match.props.style['--audience-away-shorts'],'#ff8800');
  await act(async()=>view.root.findAllByType('button').find(b=>txt(b).trim()==='Tabellen').props.onClick());
  assert.equal(navButton('Tabellen').props['aria-pressed'],true);
- assert.equal(navButton('Spielplan').props['aria-pressed'],false);
+ assert.equal(navButton('Mein Team').props['aria-pressed'],false);
  const table=view.root.findByType('table');
  const rows=table.findAllByType('tr').slice(1);
  assert.equal(rows[0].props.style['--standing-kit'],'#000000');
@@ -57,8 +57,8 @@ try{
  await act(async()=>navButton('Torschützen').props.onClick());
  assert.equal(navButton('Torschützen').props['aria-pressed'],true);
  assert(view.root.findAllByType('h2').some(b=>txt(b)==='Torschützen'));
- await act(async()=>navButton('Spielplan').props.onClick());
- assert.equal(navButton('Spielplan').props['aria-pressed'],true);
+ await act(async()=>navButton('Mein Team').props.onClick());
+ assert.equal(navButton('Mein Team').props['aria-pressed'],true);
  assert(view.root.findByProps({className:'audience-match'}));
  await act(async()=>view.unmount());
  console.log('PASS saved jerseys and shorts, editable standings, team highlight and immediate color update');

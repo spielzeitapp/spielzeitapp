@@ -34,6 +34,14 @@ try{
  await act(async()=>liveButton.props.onClick());
  assert(view.root.findByProps({'aria-labelledby':'private-match-title'}));
  await act(async()=>view.root.findByProps({'aria-label':'Zum Turnier zurück'}).props.onClick());
+ const mediaButton=view.root.findAllByProps({className:'audience-match'})[0].findByProps({className:'audience-secondary audience-match-media-open'});
+ await act(async()=>mediaButton.props.onClick());
+ assert.equal(txt(view.root.findByProps({id:'private-match-title'})),'Foto & Video');
+ assert.equal(view.root.findByProps({accept:'image/*,video/*'}).props.multiple,true);
+ assert.equal(view.root.findByProps({accept:'video/*'}).props.capture,'environment');
+ assert(txt(view.root.findByProps({className:'audience-match-media'})).includes('Mediathek'));
+ assert(!txt(view.root.findByProps({className:'audience-matchcenter-content'})).includes('Verbleibende Spielzeit'));
+ await act(async()=>view.root.findByProps({'aria-label':'Zum Turnier zurück'}).props.onClick());
  page.schedule[3]={...page.schedule[3],time:'16:35',kickoffAt:'2026-12-19T16:35:00+01:00'};
  globalThis.audienceResponse={page:{...page,schedule:[...page.schedule]},error:null};
  await act(async()=>refresh());
