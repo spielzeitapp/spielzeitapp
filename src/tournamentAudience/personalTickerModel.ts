@@ -15,10 +15,16 @@ export function estimatedClockSeconds(date:string|undefined,time:string,minutes:
  const seconds=Math.floor((now-start)/1000);return minutes&&minutes>0?Math.min(seconds,minutes*60):seconds;
 }
 export type PersonalSub={playerId:string;type:'in'|'out';second:number;at:number};
-export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[]};
-export function playerPlaying(score:PersonalScore,playerId:string){return [...(score.subs??[])].reverse().find(e=>e.playerId===playerId)?.type==='in'}
+export type PersonalRole='starter'|'bench';
+export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[];lineup?:Record<string,PersonalRole>};
+export function setPlayerRole(score:PersonalScore,playerId:string,role:PersonalRole):PersonalScore{
+ if(score.clock?.finished||(score.subs??[]).some(e=>e.playerId===playerId))return score;
+ return {...score,lineup:{...score.lineup,[playerId]:role}};
+}
+export function playerTracked(score:PersonalScore,playerId:string){return !!score.lineup?.[playerId]||(score.subs??[]).some(e=>e.playerId===playerId)}
+export function playerPlaying(score:PersonalScore,playerId:string){const last=[...(score.subs??[])].reverse().find(e=>e.playerId===playerId);return last?last.type==='in':score.lineup?.[playerId]==='starter'}
 export function playerSeconds(score:PersonalScore,playerId:string,now=Date.now()){
- let total=0,start:number|null=null;
+ let total=0,start:number|null=score.lineup?.[playerId]==='starter'?0:null;
  for(const e of score.subs??[]){if(e.playerId!==playerId)continue;if(e.type==='in'&&start===null)start=e.second;else if(e.type==='out'&&start!==null){total+=Math.max(0,e.second-start);start=null}}
  return total+(start===null?0:Math.max(0,(score.clock?clockSeconds(score.clock,now):0)-start));
 }
