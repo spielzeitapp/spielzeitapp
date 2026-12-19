@@ -370,6 +370,14 @@
       "destination": "/turniere.html"
     },
     {
+      "source": "/turnier-app/family",
+      "destination": "/family.html"
+    },
+    {
+      "source": "/turnier-app/family/",
+      "destination": "/family.html"
+    },
+    {
       "source": "/turnier-app/:publicId",
       "destination": "/turniere.html"
     },

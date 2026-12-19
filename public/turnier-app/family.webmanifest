@@ -1,0 +1,25 @@
+{
+  "id": "/turnier-app/family",
+  "name": "Spielzeit Family",
+  "short_name": "Family",
+  "description": "Dein Kind. Dein Fußball. Deine Erinnerungen.",
+  "start_url": "/turnier-app/family",
+  "scope": "/turnier-app/",
+  "display": "standalone",
+  "background_color": "#101014",
+  "theme_color": "#101014",
+  "icons": [
+    {
+      "src": "/turnier-app/family-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/turnier-app/family-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

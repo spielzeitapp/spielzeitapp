@@ -26,6 +26,7 @@ export default defineConfig(({ mode }) => {
           main: resolve(__dirname, "index.html"),
           marketManager: resolve(__dirname, "vereinsmarkt-manager.html"),
           tournamentAudience: resolve(__dirname, "turniere.html"),
+          familyAudience: resolve(__dirname, "family.html"),
           market: resolve(__dirname, "markt.html"),
           comparison: resolve(__dirname, "vereinszentrale.html"),
           preview: resolve(__dirname, "preview.html"),
