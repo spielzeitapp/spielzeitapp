@@ -15,6 +15,22 @@ try{
  await act(async()=>view.root.findByProps({'aria-label':'Anleitung schließen'}).props.onClick());assert(view.root.findByProps({'aria-label':'Turnier-App Navigation'}));assert(JSON.stringify(view.toJSON()).includes('Kein Spiel verpassen'));assert(JSON.stringify(view.toJSON()).includes('Benachrichtigungen einrichten'));assert(JSON.stringify(view.toJSON()).includes('Dein nächstes Spiel'));
  const navigate=async label=>act(async()=>view.root.findByProps({'aria-label':'Turnier-App Navigation'}).findAllByType('button').find(b=>text(b).includes(label)).props.onClick());await navigate('Tabellen');assert(view.root.findAllByType('table').length===1);assert(view.root.findByProps({'data-selected':true}));await navigate('Mein Team');
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielverlauf ansehen')).props.onClick());assert(view.root.findByProps({'aria-labelledby':'audience-match-title'}),'game details stay inside spectator app');await act(async()=>view.root.findByProps({'aria-label':'Spielverlauf schließen'}).props.onClick());assert(JSON.stringify(view.toJSON()).includes('Spielerprofile und Torschützen werden angezeigt, sobald'));
+ // Private roster and score ledger remain independent of imported results.
+ const roster=view.root.findAllByProps({className:'audience-card audience-personal-roster'})[0];
+ await act(async()=>roster.findByType('textarea').props.onChange({target:{value:'Testkind\nWeiterer Spieler'}}));
+ await act(async()=>roster.findByType('form').props.onSubmit({preventDefault(){}}));
+ assert(JSON.stringify(view.toJSON()).includes('Testkind'));
+ await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
+ const ticker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
+ assert(JSON.stringify(view.toJSON()).includes('Abweichender persönlicher Stand'));
+ assert.equal(page.allMatches[0].scoreOur,2,'official score is unchanged');
+ const privateData=JSON.parse(store.get('sz:audience:personal:v1:test'));
+ assert.equal(privateData.players.length,2);
+ assert.equal(Object.values(privateData.scores)[0].goals.length,1);
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).includes('Letztes Tor zurück')).props.onClick());
+ assert.equal(Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0].goals.length,0);
  globalThis.audienceResponse={page:null,error:'offline'};await act(async()=>refresh());assert(JSON.stringify(view.toJSON()).includes('Verbindung unterbrochen'));assert(JSON.stringify(view.toJSON()).includes('Testcup'),'loaded content retained during failure');
  await act(async()=>view.unmount());globalThis.audienceResponse={page,error:null};await act(async()=>{view=TestRenderer.create(mount())});assert(!JSON.stringify(view.toJSON()).includes('Wähle dein Team'),'remember selected team after reopening');await act(async()=>view.unmount());
  // The neutral path skips color selection and saves an all-teams preference.

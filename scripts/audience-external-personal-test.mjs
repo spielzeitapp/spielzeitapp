@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {audienceTournamentId,externalAudienceUrl} from '../src/tournamentAudience/tournamentLinks.ts';
+import {emptyScore,scoreTotals,comparePersonalScore,fixtureScoreKey,readPersonalData,writePersonalData} from '../src/tournamentAudience/personalTickerModel.ts';
+const url='https://www.meinturnierplan.de/showit.php?id=9rlioyuf';
+const id=audienceTournamentId(url);assert.equal(externalAudienceUrl(id),url);
+assert.equal(audienceTournamentId('https://app.spielzeitapp.at/turnier-app/'+id),id);
+assert.equal(audienceTournamentId('https://meinturnierplan.de.evil.test/c/123'),null);
+assert.equal(audienceTournamentId('https://example.com'),null);
+assert.ok(audienceTournamentId('https://turnier.live/12345'));
+const s=emptyScore();s.goals.push({side:'home',playerId:'p1',at:10});
+assert.deepEqual(scoreTotals(s),{home:1,away:0});
+assert.equal(comparePersonalScore(s,null,null),'waiting');
+assert.equal(comparePersonalScore(s,1,0),'match');assert.equal(comparePersonalScore(s,2,0),'different');
+assert.notEqual(fixtureScoreKey({id:'s',home:'A',away:'B'}),fixtureScoreKey({id:'s',home:'A',away:'C'}));
+const cache=new Map();globalThis.localStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)};
+const data={players:[],scores:{a:s},matches:[]};assert.equal(writePersonalData(id,data),true);assert.deepEqual(readPersonalData(id),data);assert.deepEqual(readPersonalData('other').scores,{});
+console.log('PASS external link validation, private score comparison and tournament storage isolation');
