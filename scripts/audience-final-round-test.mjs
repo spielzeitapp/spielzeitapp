@@ -40,6 +40,18 @@ try{
  matches=view.root.findAllByProps({className:'audience-match'});
  assert(!txt(matches[0]).includes('Vorläufig'));
  assert.equal(matches[0].findAllByProps({className:'audience-detail-link audience-ticker-open'}).length,1);
+ // Once the last official game is finished, show the selected team's final position and the medals.
+ analysis.rawMatches=analysis.rawMatches.map((m,i)=>({...m,homeTeam:i===2?'LAZ Horn':m.homeTeam,awayTeam:i===2?'LAZ Deutsch/Wagram':m.awayTeam,hasResult:true,homeGoals:1,awayGoals:0}));
+ analysis.finalStandings=[{rank:3,teamName:selected},{rank:1,teamName:'LAZ Horn'},{rank:2,teamName:'LAZ Deutsch/Wagram'}];
+ globalThis.audienceResponse={page:externalAudiencePage('test',analysis),error:null};
+ await act(async()=>refresh());
+ const summary=view.root.findByProps({className:'audience-card audience-final-summary'});
+ assert(/3\s*\. Platz/.test(txt(summary)));assert(txt(summary).includes('Turniersieger'));
+ await act(async()=>summary.findAllByType('button').find(b=>txt(b).includes('Alle Platzierungen')).props.onClick());
+ const rank=view.root.findByProps({className:'audience-card audience-final-ranking'});
+ const ranked=rank.findAllByType('li');
+ assert.deepEqual(ranked.map(r=>r.props['data-rank']),[1,2,3]);assert.equal(ranked[2].props['data-selected'],true);
+ assert(txt(ranked[0]).includes('🥇'));assert(txt(ranked[1]).includes('🥈'));assert(txt(ranked[2]).includes('🥉'));
  await act(async()=>view.unmount());
  console.log('PASS final-round filter, provisional source labels, own-team projection and automatic confirmation; unresolved games cannot be ticked');
 }finally{rmSync(dir,{recursive:true,force:true})}process.exit(0);
