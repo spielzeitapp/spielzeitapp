@@ -21,6 +21,7 @@ try{
  await act(async()=>roster.findAllByType('form').find(f=>f.findAllByType('textarea').length).props.onSubmit({preventDefault(){}}));
  assert(JSON.stringify(view.toJSON()).includes('Testkind'));
  await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
+ assert(view.root.findByProps({'aria-labelledby':'private-match-title'}),'ticker opens dedicated matchcenter dialog');
  const ticker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
@@ -42,6 +43,8 @@ try{
  trackedScore=Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0];assert.equal(typeof trackedScore.goals[0].second,'number');
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).includes('Letztes Tor zurück')).props.onClick());
 
+ await act(async()=>view.root.findByProps({'aria-label':'Zum Turnier zurück'}).props.onClick());
+ assert.equal(view.root.findAllByProps({'aria-labelledby':'private-match-title'}).length,0);
  // Local family profile defaults to yellow, can link an existing roster entry without duplicating it.
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielerprofil & Fotobox')).props.onClick());
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('übernehmen')&&text(b).includes('Testkind')).props.onClick());
@@ -51,14 +54,17 @@ try{
  assert(JSON.stringify(view.toJSON()).includes('Spielerkarte teilen / speichern'));
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
  await navigate('Mein Team');
+ await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
  const linkedTicker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
  await act(async()=>linkedTicker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
  await act(async()=>linkedTicker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
+ await act(async()=>view.root.findByProps({'aria-label':'Zum Turnier zurück'}).props.onClick());
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielerprofil & Fotobox')).props.onClick());
  assert(JSON.stringify(view.toJSON()).includes('Mitgetickerte Spiele'));
  assert(JSON.stringify(view.toJSON()).includes('persönliche Tore'));
  assert.equal(page.allMatches[0].scoreOur,2);
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
+ await act(async()=>view.root.findByProps({className:'audience-color-shortcut'}).props.onClick());await act(async()=>view.root.findByProps({'aria-label':'Orange–Weiß'}).props.onClick());assert.equal(readAudiencePreference('test').color,'#f47b20');
  globalThis.audienceResponse={page:null,error:'offline'};await act(async()=>refresh());assert(JSON.stringify(view.toJSON()).includes('Verbindung unterbrochen'));assert(JSON.stringify(view.toJSON()).includes('Testcup'),'loaded content retained during failure');
  await act(async()=>view.unmount());globalThis.audienceResponse={page,error:null};await act(async()=>{view=TestRenderer.create(mount())});assert(!JSON.stringify(view.toJSON()).includes('Wähle dein Team'),'remember selected team after reopening');await act(async()=>view.unmount());
  // The neutral path skips color selection and saves an all-teams preference.
