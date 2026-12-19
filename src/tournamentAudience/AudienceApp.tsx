@@ -21,7 +21,7 @@ import {audienceFixtures,audiencePath,audienceTeams,canonicalAudienceTeam,readAu
 type InstallPrompt=Event&{prompt:()=>Promise<void>;userChoice:Promise<{outcome:string}>};
 const colors=['#cf2039','#1567cf','#168356','#d99516','#6e48bd','#202024','#ffffff'];
 const clubPalettes=[['Blau–Weiß','#1567cf','#ffffff'],['Rot–Schwarz','#cf2039','#101014'],['Schwarz–Weiß','#202024','#ffffff'],['Grün–Weiß','#168356','#ffffff'],['Rot–Weiß','#cf2039','#ffffff'],['Blau–Gelb','#1567cf','#f4c742'],['Gelb–Schwarz','#f4c742','#101014'],['Gelb–Weiß','#f4c742','#ffffff'],['Orange–Schwarz','#f47b20','#101014'],['Orange–Weiß','#f47b20','#ffffff']] as const;
-const tabs=[['home','News','home-ball.png'],['schedule','Termine','pitch.svg'],['team','Team','team.svg'],['live','Live','live.svg'],['more','Mehr','more.svg']] as const;
+const tabs=[['home','News','home-ball.png'],['schedule','Spielplan','pitch.svg'],['team','Team','team.svg'],['live','Live','live.svg'],['more','Mehr','more.svg']] as const;
 function useDialogFocus(onClose:()=>void){
  const ref=useRef<HTMLElement>(null);
  useEffect(()=>{const previous=document.activeElement as HTMLElement|null;ref.current?.querySelector<HTMLElement>('button,a,input')?.focus();return()=>previous?.focus?.()},[]);
