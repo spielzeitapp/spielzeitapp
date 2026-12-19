@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {emptyScore,clockAction,emptyClock,beginExtraTime,recordPersonalGoal,undoPersonalGoal,beginShootout,recordShootoutKick,shootoutDecided,shootoutTotals,finishShootout,undoShootoutKick,playerSeconds,scoreTotals,personalResultLabel,readPersonalData,writePersonalData} from '../src/tournamentAudience/personalTickerModel.ts';
+let s={...emptyScore(),lineup:{p:'starter'},clock:clockAction(clockAction(emptyClock(),'start',1000),'end',601000),home:1,away:1};
+let g=beginExtraTime(s,3,601000,true);
+assert.equal(g.extraTime.goldenGoal,true);g=recordPersonalGoal(g,{side:'home',playerId:'p',at:631000,second:630});assert(g.clock.finished);assert.equal(playerSeconds(g,'p',999999),630);assert.equal(personalResultLabel(g),'2 : 1 · Golden Goal');assert.equal(recordPersonalGoal(g,{side:'away',playerId:null,at:633000}),g);
+g=undoPersonalGoal(g);assert(!g.clock.finished);assert.deepEqual(scoreTotals(g),{home:1,away:1});
+let e=beginExtraTime(s,3,601000);e={...e,clock:clockAction(e.clock,'end',781000)};assert.equal(playerSeconds(e,'p',999999),780);
+let p=beginShootout(e,3);p=recordShootoutKick(p,'home',true);assert.equal(recordShootoutKick(p,'home',true),p);p=recordShootoutKick(p,'away',false);p=recordShootoutKick(p,'home',true);p=recordShootoutKick(p,'away',false);assert(shootoutDecided(p.shootout));p=finishShootout(p);assert(p.shootout.finished);assert.equal(personalResultLabel(p),'1 : 1 · 2 : 0 n. E.');assert.equal(playerSeconds(p,'p',999999),780);assert.deepEqual(scoreTotals(p),{home:1,away:1});
+const replay=undoShootoutKick(p);assert(!replay.shootout.finished);assert(!shootoutDecided(replay.shootout));
+let sd=beginShootout(s,3);for(let i=0;i<3;i++){sd=recordShootoutKick(sd,'away',true);sd=recordShootoutKick(sd,'home',true)}assert(!shootoutDecided(sd.shootout));sd=recordShootoutKick(sd,'away',false);assert(!shootoutDecided(sd.shootout));sd=recordShootoutKick(sd,'home',true);assert(shootoutDecided(sd.shootout));
+const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};const data={players:[],scores:{m:finishShootout(sd)},matches:[]};assert(writePersonalData('cup',data));assert.deepEqual(readPersonalData('cup'),data);
+console.log('PASS extra time, golden goal, correction, shootout early decision and sudden death, playing time and persistence');

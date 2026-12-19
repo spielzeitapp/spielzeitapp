@@ -16,7 +16,10 @@ export function estimatedClockSeconds(date:string|undefined,time:string,minutes:
 }
 export type PersonalSub={playerId:string;type:'in'|'out';second:number;at:number};
 export type PersonalRole='starter'|'bench';
-export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[];lineup?:Record<string,PersonalRole>};
+export type PersonalKick={side:'home'|'away';goal:boolean;at:number};
+export type PersonalShootout={rounds:number;kicks:PersonalKick[];finished:boolean};
+export type PersonalExtraTime={startSecond:number;minutes:number;goldenGoal?:boolean;winningGoalAt?:number};
+export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[];lineup?:Record<string,PersonalRole>;extraTime?:PersonalExtraTime;shootout?:PersonalShootout};
 export function setPlayerRole(score:PersonalScore,playerId:string,role:PersonalRole):PersonalScore{
  if(score.clock?.finished||(score.subs??[]).some(e=>e.playerId===playerId))return score;
  return {...score,lineup:{...score.lineup,[playerId]:role}};
@@ -51,3 +54,61 @@ export function comparePersonalScore(s:PersonalScore,officialHome:number|null,of
 }
 export const fixtureScoreKey=(m:{id:string;home:string;away:string})=>JSON.stringify([m.id,m.home,m.away]);
 
+
+// Decision phases are private and separate from regular goals/playing time.
+export function beginExtraTime(s:PersonalScore,minutes:number,now=Date.now(),goldenGoal=false):PersonalScore {
+ const totals=scoreTotals(s);
+ if(!s.clock?.finished||s.extraTime||s.shootout||totals.home!==totals.away||!Number.isInteger(minutes)||minutes<1||minutes>30)return s;
+ const elapsed=clockSeconds(s.clock,now);
+ return {...s,extraTime:{startSecond:elapsed,minutes,goldenGoal},clock:{elapsed,runningSince:now,finished:false}};
+}
+export function beginShootout(s:PersonalScore,rounds:number):PersonalScore {
+ const totals=scoreTotals(s);
+ if(!s.clock?.finished||s.shootout||totals.home!==totals.away||![3,5].includes(rounds))return s;
+ return {...s,shootout:{rounds,kicks:[],finished:false}};
+}
+export function shootoutTotals(shootout:PersonalShootout) {
+ const home=shootout.kicks.filter(k=>k.side==='home'),away=shootout.kicks.filter(k=>k.side==='away');
+ return {home:home.filter(k=>k.goal).length,away:away.filter(k=>k.goal).length,homeAttempts:home.length,awayAttempts:away.length};
+}
+export function shootoutDecided(shootout:PersonalShootout) {
+ const t=shootoutTotals(shootout),remainingHome=Math.max(0,shootout.rounds-t.homeAttempts),remainingAway=Math.max(0,shootout.rounds-t.awayAttempts);
+ if(t.homeAttempts<=shootout.rounds&&t.awayAttempts<=shootout.rounds)return t.home>t.away+remainingAway||t.away>t.home+remainingHome;
+ return t.homeAttempts===t.awayAttempts&&t.home!==t.away;
+}
+export function recordShootoutKick(s:PersonalScore,side:'home'|'away',goal:boolean,now=Date.now()):PersonalScore {
+ const sh=s.shootout;
+ if(!sh||sh.finished||shootoutDecided(sh))return s;
+ const t=shootoutTotals(sh);
+ if(side==='home'&&t.homeAttempts>t.awayAttempts||side==='away'&&t.awayAttempts>t.homeAttempts)return s;
+ return {...s,shootout:{...sh,kicks:[...sh.kicks,{side,goal,at:now}]}};
+}
+export function finishShootout(s:PersonalScore):PersonalScore {
+ return s.shootout&&shootoutDecided(s.shootout)?{...s,shootout:{...s.shootout,finished:true}}:s;
+}
+export function undoShootoutKick(s:PersonalScore):PersonalScore {
+ return s.shootout?.kicks.length?{...s,shootout:{...s.shootout,kicks:s.shootout.kicks.slice(0,-1),finished:false}}:s;
+}
+export function personalResultLabel(s:PersonalScore):string {
+ const t=scoreTotals(s),base=t.home+' : '+t.away;
+ if(s.shootout){const sh=shootoutTotals(s.shootout);return base+' · '+sh.home+' : '+sh.away+(s.shootout.finished?' n. E.':' im Entscheidungsschießen');}
+ return base+(s.extraTime?(s.clock?.finished?(s.extraTime.winningGoalAt!==undefined?' · Golden Goal':' n. V.'):' · '+(s.extraTime.goldenGoal?'Golden Goal':'Verlängerung')):'');
+}
+
+export function recordPersonalGoal(s:PersonalScore,goal:PersonalGoal):PersonalScore {
+ if(s.shootout||s.extraTime?.winningGoalAt!==undefined)return s;
+ const next={...s,goals:[...s.goals,goal]};
+ if(s.extraTime?.goldenGoal&&s.clock&&!s.clock.finished){
+  return {...next,clock:{elapsed:Math.max(s.extraTime.startSecond,goal.second??clockSeconds(s.clock,goal.at)),runningSince:null,finished:true},extraTime:{...s.extraTime,winningGoalAt:goal.at}};
+ }
+ return next;
+}
+export function undoPersonalGoal(s:PersonalScore):PersonalScore {
+ if(s.shootout||!s.goals.length)return s;
+ const last=s.goals[s.goals.length-1];
+ const next={...s,goals:s.goals.slice(0,-1)};
+ if(s.extraTime?.winningGoalAt===last.at&&s.clock){
+  return {...next,extraTime:{...s.extraTime,winningGoalAt:undefined},clock:{...s.clock,runningSince:null,finished:false}};
+ }
+ return next;
+}

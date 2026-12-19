@@ -1,6 +1,6 @@
 import {looksLikeUnresolvedTournamentTeamName} from '../lib/tournamentUnresolvedTeam';
 import type {PublicTeamTournamentPageDto} from '../lib/publicTeamTournament';
-export type AudienceFixture={id:string;matchId?:string;home:string;away:string;time:string;group:string;phase?:string;homeProjection?:string;awayProjection?:string;status:string;homeGoals:number|null;awayGoals:number|null;date?:string;kickoffAt?:string;plannedMinutes?:number};
+export type AudienceFixture={resultDecision?:'extra_time'|'shootout';id:string;matchId?:string;home:string;away:string;time:string;group:string;phase?:string;homeProjection?:string;awayProjection?:string;status:string;homeGoals:number|null;awayGoals:number|null;date?:string;kickoffAt?:string;plannedMinutes?:number};
 export const audiencePath=(id:string)=>`/turnier-app/${encodeURIComponent(id)}`;
 export function canonicalAudienceTeam(page:PublicTeamTournamentPageDto,name:string):string{
  const own=page.ownParticipantName||page.teamName;
@@ -16,7 +16,7 @@ export function audienceFixtures(page:PublicTeamTournamentPageDto):AudienceFixtu
  const local:AudienceFixture[]=page.allMatches.map(m=>({id:m.id,matchId:m.id,home:canonical(m.homeName||(m.ourIsHome?m.ourTeamName:m.opponentName)),away:canonical(m.awayName||(m.ourIsHome?m.opponentName:m.ourTeamName)),time:m.kickoffTimeLabel,kickoffAt:m.kickoffAt,date:m.kickoffAt?.slice(0,10),group:m.groupLabel?`Gruppe ${m.groupLabel}`:'Turnierspiel',status:m.status,homeGoals:m.ourIsHome?m.scoreOur:m.scoreOpp,awayGoals:m.ourIsHome?m.scoreOpp:m.scoreOur}));
  const scheduled=(page.schedule??[]).map(m=>{
   const own=local.find(o=>o.time===m.time&&o.home===canonical(m.homeTeam)&&o.away===canonical(m.awayTeam));
-  const meta={phase:m.phase,group:m.roundLabel||(m.groupLabel?`Gruppe ${m.groupLabel}`:phaseLabel(m.phase)),homeProjection:looksLikeUnresolvedTournamentTeamName(m.homeTeam)&&m.homeProjection&&!looksLikeUnresolvedTournamentTeamName(m.homeProjection)?canonical(m.homeProjection):undefined,awayProjection:looksLikeUnresolvedTournamentTeamName(m.awayTeam)&&m.awayProjection&&!looksLikeUnresolvedTournamentTeamName(m.awayProjection)?canonical(m.awayProjection):undefined};
+  const meta={resultDecision:m.resultDecision,phase:m.phase,group:m.roundLabel||(m.groupLabel?`Gruppe ${m.groupLabel}`:phaseLabel(m.phase)),homeProjection:looksLikeUnresolvedTournamentTeamName(m.homeTeam)&&m.homeProjection&&!looksLikeUnresolvedTournamentTeamName(m.homeProjection)?canonical(m.homeProjection):undefined,awayProjection:looksLikeUnresolvedTournamentTeamName(m.awayTeam)&&m.awayProjection&&!looksLikeUnresolvedTournamentTeamName(m.awayProjection)?canonical(m.awayProjection):undefined};
   return own?{...own,...meta,date:m.kickoffAt?.slice(0,10)||own.date||page.dateLabel,kickoffAt:m.kickoffAt||own.kickoffAt,plannedMinutes:m.plannedMinutes}:{id:m.id,...meta,date:m.kickoffAt?.slice(0,10)||page.dateLabel,kickoffAt:m.kickoffAt||undefined,plannedMinutes:m.plannedMinutes,home:canonical(m.homeTeam),away:canonical(m.awayTeam),time:m.time,status:m.status??(m.homeGoals!=null&&m.awayGoals!=null?'finished':'upcoming'),homeGoals:m.status==='live'?(m.liveHomeGoals??m.homeGoals):m.homeGoals,awayGoals:m.status==='live'?(m.liveAwayGoals??m.awayGoals):m.awayGoals};
  });
  return [...scheduled,...local.filter(m=>!scheduled.some(s=>s.id===m.id||(s.time===m.time&&s.home===m.home&&s.away===m.away)))].sort((a,b)=>a.time.localeCompare(b.time));
@@ -52,3 +52,4 @@ export function groupAudienceSchedule<T extends {status:string;time:string;date?
   other:fixtures.filter(m=>!['live','upcoming','finished'].includes(m.status)).sort(byTime(1)),
  };
 }
+
