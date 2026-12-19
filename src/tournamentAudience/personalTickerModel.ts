@@ -1,4 +1,4 @@
-export type PersonalPlayer={id:string;team:string;name:string};
+export type PersonalPlayer={id:string;team:string;name:string;profileId?:string};
 export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number};
 export type PersonalScore={home:number;away:number;goals:PersonalGoal[]};
 export type PersonalMatch={id:string;home:string;away:string;time:string;group:string;status:string;homeGoals:null;awayGoals:null};
@@ -16,3 +16,4 @@ export function comparePersonalScore(s:PersonalScore,officialHome:number|null,of
  const totals=scoreTotals(s);return totals.home===officialHome&&totals.away===officialAway?'match':'different';
 }
 export const fixtureScoreKey=(m:{id:string;home:string;away:string})=>JSON.stringify([m.id,m.home,m.away]);
+

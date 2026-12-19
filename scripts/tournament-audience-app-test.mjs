@@ -31,6 +31,23 @@ try{
  assert.equal(Object.values(privateData.scores)[0].goals.length,1);
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).includes('Letztes Tor zurück')).props.onClick());
  assert.equal(Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0].goals.length,0);
+ // Local family profile defaults to yellow, can link an existing roster entry without duplicating it.
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielerprofil & Fotobox')).props.onClick());
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('übernehmen')&&text(b).includes('Testkind')).props.onClick());
+ const profile=JSON.parse(store.get('sz:audience:family:v1'))[0];assert.equal(profile.name,'Testkind');assert.equal(profile.shirt,'#f4c742');
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Für Gast mittickern')).props.onClick());
+ const linked=JSON.parse(store.get('sz:audience:personal:v1:test'));assert.equal(linked.players.length,2);assert.equal(linked.players[0].profileId,profile.id);
+ assert(JSON.stringify(view.toJSON()).includes('Spielerkarte teilen / speichern'));
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
+ await navigate('Mein Team');
+ const linkedTicker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
+ await act(async()=>linkedTicker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
+ await act(async()=>linkedTicker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielerprofil & Fotobox')).props.onClick());
+ assert(JSON.stringify(view.toJSON()).includes('Mitgetickerte Spiele'));
+ assert(JSON.stringify(view.toJSON()).includes('persönliche Tore'));
+ assert.equal(page.allMatches[0].scoreOur,2);
+ await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
  globalThis.audienceResponse={page:null,error:'offline'};await act(async()=>refresh());assert(JSON.stringify(view.toJSON()).includes('Verbindung unterbrochen'));assert(JSON.stringify(view.toJSON()).includes('Testcup'),'loaded content retained during failure');
  await act(async()=>view.unmount());globalThis.audienceResponse={page,error:null};await act(async()=>{view=TestRenderer.create(mount())});assert(!JSON.stringify(view.toJSON()).includes('Wähle dein Team'),'remember selected team after reopening');await act(async()=>view.unmount());
  // The neutral path skips color selection and saves an all-teams preference.
@@ -49,3 +66,4 @@ try{
  assert(readFileSync('turniere.html','utf8').includes('tournament-splash'),'pre-React launch already branded');
  console.log('PASS club selection, tournament-scoped preferences, five-tab navigation, own/away score merge, refresh retention, installation guidance, honest push status and independent PWA identity');
 }finally{rmSync(dir,{recursive:true,force:true})}process.exit(0);
+

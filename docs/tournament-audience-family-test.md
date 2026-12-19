@@ -1,0 +1,5 @@
+# TEST: Spielzeit Family
+
+Private player profiles accessible from `/turnier-app/family` or from a tournament's Start / Mein Team view. Optional explicit linkage to a tournament roster preserves the existing scorer ID. Turnier statistics reflect private ticker entries, not verified playing time or official player statistics. Profiles, photos, linked event metadata and notes are stored only in local browser storage; no login or cloud sync. Multiple profiles are supported. Yellow is an editable default card accent, not a recolouring of a photo or a verified club colour.
+
+Camera/gallery input uses local resizing and the existing on-device portrait background removal (model/runtime downloads only). Original photo remains available if segmentation fails. Shareable card uses a local Canvas PNG and existing device sharing/download helper; report and memory text use device share or clipboard. The profile includes locally stored memories/photos, not a public feed. Tests cover roster linkage, privacy separation, yellow default, previous spectator flows and compilation. Physical mobile camera, native share dialog and model availability remain to be tested on-device.

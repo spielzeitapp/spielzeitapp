@@ -1,0 +1,15 @@
+import {readPersonalData,scoreTotals,type PersonalData} from './personalTickerModel';
+import {savedAudienceTournaments} from './tournamentLinks';
+export type FamilyMemory={id:string;date:string;tournament:string;note:string;photo?:string};
+export type FamilyPlayer={id:string;name:string;number:string;position:string;shirt:string;photo?:string;memories:FamilyMemory[]};
+export const defaultShirt='#f4c742';
+const key='sz:audience:family:v1';
+export function readFamily():FamilyPlayer[]{try{const rows=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(rows)?rows.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string').map(p=>({...p,shirt:/^#[a-f\d]{6}$/i.test(p.shirt)?p.shirt:defaultShirt,memories:Array.isArray(p.memories)?p.memories:[]})):[]}catch{return []}}
+export function writeFamily(rows:FamilyPlayer[]):boolean{try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{return false}}
+export function familyTournamentStats(data:PersonalData,profileId:string){const players=data.players.filter(p=>p.profileId===profileId);const ids=new Set(players.map(p=>p.id));const teams=new Set(players.map(p=>p.team));const games=Object.entries(data.scores).flatMap(([key,score])=>{try{const [,home,away]=JSON.parse(key);if(!teams.has(home)&&!teams.has(away))return [];const goals=score.goals.filter(g=>g.playerId&&ids.has(g.playerId)).length;const totals=scoreTotals(score);return [{home:String(home),away:String(away),homeGoals:totals.home,awayGoals:totals.away,goals}]}catch{return []}});return {teams:[...teams],games,goals:games.reduce((sum,g)=>sum+g.goals,0)}}
+const eventKey='sz:audience:family-events:v1';
+type FamilyEvent={id:string;name:string;date:string};
+function storedFamilyEvents():FamilyEvent[]{try{const rows=JSON.parse(localStorage.getItem(eventKey)||'[]');return Array.isArray(rows)?rows.filter(t=>t&&typeof t.id==='string'&&typeof t.name==='string'&&typeof t.date==='string'):[]}catch{return []}}
+export function rememberFamilyEvent(event:FamilyEvent){try{localStorage.setItem(eventKey,JSON.stringify([event,...storedFamilyEvents().filter(t=>t.id!==event.id)]))}catch{}}
+export function familyHistory(profileId:string,current?:{id:string;name:string;date:string;data:PersonalData}){const entries=new Map([...storedFamilyEvents(),...savedAudienceTournaments()].map(t=>[t.id,t]));const events=[...entries.values()].map(t=>({...t,data:readPersonalData(t.id)}));if(current){const i=events.findIndex(t=>t.id===current.id);if(i>=0)events[i]=current;else events.unshift(current)}return events.map(t=>({...t,...familyTournamentStats(t.data,profileId)})).filter(t=>t.teams.length)}
+export function familyReport(name:string,event:{name:string;date:string;teams:string[];goals:number;games:Array<{home:string;away:string;goals:number;homeGoals?:number;awayGoals?:number}>}){return [event.name,event.date,event.teams.join(' / '),`${name}: ${event.goals} persönlich erfasste ${event.goals===1?'Tor':'Tore'} · ${event.games.length} mitgetickerte Spiele`,'Private Turnierstatistik · Spielzeit Family'].filter(Boolean).join('\n')}
