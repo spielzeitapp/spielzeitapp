@@ -21,3 +21,15 @@ export function audienceFixtures(page:PublicTeamTournamentPageDto):AudienceFixtu
 export function readAudiencePreference(id:string){try{const value=JSON.parse(localStorage.getItem(`sz:audience:v1:${id}`)||'null');return value&&typeof value.team==='string'&&typeof value.color==='string'&&/^#[a-f\d]{6}$/i.test(value.color)?value as {team:string;color:string;secondary?:string;neutral?:boolean}:null}catch{return null}}
 export function saveAudiencePreference(id:string,team:string,color:string,secondary='#ffffff',neutral=false){try{localStorage.setItem(`sz:audience:v1:${id}`,JSON.stringify({team,color,secondary,neutral}));localStorage.setItem('sz:audience:last',id)}catch{/* Browser storage is optional. */}}
 
+
+export type TeamKitColor={team:string;primary:string;secondary:string};
+const kitHex=(value:unknown):value is string=>typeof value==='string'&&/^#[a-f0-9]{6}$/i.test(value);
+export const teamKitKey=(team:string)=>team.trim().normalize('NFC').toLocaleLowerCase('de-AT');
+export function readTeamKitColors(id:string):TeamKitColor[]|null{
+ try{const rows=JSON.parse(localStorage.getItem('sz:audience:kits:v1:'+id)||'null');if(!Array.isArray(rows))return null;return rows.filter(r=>r&&typeof r.team==='string'&&r.team.trim()&&kitHex(r.primary)&&kitHex(r.secondary)).slice(0,200)}catch{return null}
+}
+export function writeTeamKitColors(id:string,rows:TeamKitColor[]):boolean{try{localStorage.setItem('sz:audience:kits:v1:'+id,JSON.stringify(rows));return true}catch{return false}}
+export function changeTeamKit(rows:TeamKitColor[],team:string,colors:{primary:string;secondary:string}|null):TeamKitColor[]{
+ const rest=rows.filter(r=>teamKitKey(r.team)!==teamKitKey(team));
+ return colors&&kitHex(colors.primary)&&kitHex(colors.secondary)?[...rest,{team,...colors}]:rest;
+}
