@@ -21,6 +21,15 @@ function displayMatchTime(elapsed:number,minutes?:number){
  return duration===null?formatClock(elapsed):formatClock(Math.max(0,duration-elapsed)).padStart(5,'0');
 }
 function hasDuration(minutes?:number){return !!minutes&&Number.isFinite(minutes)&&minutes>0}
+export function AudienceKickoffCountdown({fixture}:{fixture:AudienceFixture}){
+ const start=Date.parse(fixture.kickoffAt||(/^\d{4}-\d{2}-\d{2}$/.test(fixture.date??'')&&/^\d{2}:\d{2}$/.test(fixture.time)?fixture.date+'T'+fixture.time+':00':''));
+ const now=useClockNow(fixture.status==='upcoming'&&Number.isFinite(start));
+ if(fixture.status!=='upcoming'||!Number.isFinite(start))return null;
+ const seconds=Math.ceil((start-now)/1000);
+ if(seconds<=0)return <p className="audience-clock-chip audience-kickoff-countdown"><small>Anpfiff erwartet · laut Spielplan</small></p>;
+ const days=Math.floor(seconds/86400),hours=Math.floor((seconds%86400)/3600),minutes=Math.floor((seconds%3600)/60),rest=seconds%60;
+ return <p role="timer" className="audience-clock-chip audience-kickoff-countdown">{(days?days+' T ':'')+(hours||days?String(hours).padStart(2,'0')+':':'')+String(minutes).padStart(2,'0')+':'+String(rest).padStart(2,'0')}<small>Bis Anpfiff · laut Spielplan</small></p>;
+}
 export function AudienceMatchClock({fixture,score}:{fixture:AudienceFixture;score?:PersonalScore}){
  const clock=score?.clock,closed=fixture.status==='finished'||fixture.status==='canceled'||!!clock?.finished,now=useClockNow(!closed&&(clock?.runningSince!=null||(!clock&&fixture.status==='live')));
  if(closed)return null;
