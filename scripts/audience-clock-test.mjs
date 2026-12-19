@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {emptyClock,clockSeconds,clockAction,formatClock,estimatedClockSeconds,emptyScore,readPersonalData,writePersonalData} from '../src/tournamentAudience/personalTickerModel.ts';
+let c=clockAction(emptyClock(),'start',1000);
+assert.equal(clockSeconds(c,61000),60);
+c=clockAction(c,'pause',61000);assert.equal(clockSeconds(c,121000),60);
+c=clockAction(c,'start',121000);assert.equal(clockSeconds(c,151000),90);
+c=clockAction(c,'end',151000);assert.equal(clockSeconds(c,999999),90);assert.equal(c.finished,true);
+assert.deepEqual(clockAction(c,'start',160000),c);assert.deepEqual(clockAction(c,'reset'),emptyClock());
+assert.equal(formatClock(65),'1:05');
+const at=new Date(2026,11,19,14,41,20).getTime();
+assert.equal(estimatedClockSeconds('2026-12-19','14:41',10,at),20);
+assert.equal(estimatedClockSeconds('2026-12-19','14:42',10,at),null);
+assert.equal(estimatedClockSeconds('2026-12-19','14:41',10,at+999000),600);
+const cache=new Map();globalThis.localStorage={getItem:k=>cache.get(k),setItem:(k,v)=>cache.set(k,v)};
+const score={...emptyScore(),clock:clockAction(emptyClock(),'start',1000),goals:[{side:'home',playerId:null,at:4000,second:3}]};
+const data={players:[],scores:{a:score},matches:[]};
+assert.equal(writePersonalData('t',data),true);assert.equal(clockSeconds(readPersonalData('t').scores.a.clock,5000),4);assert.deepEqual(readPersonalData('t'),data);
+console.log('PASS clock start, pause, resume, finish, estimate and reload');

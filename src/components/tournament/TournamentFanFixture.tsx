@@ -16,7 +16,7 @@ export function FanTeamLogo({name,logos={},ownName,ownLogo,small=false}:{name:st
  const src=displayLogoUrl(name===ownName&&ownLogo?ownLogo:hasKnownClubLogo(name)?getClubLogo(name):catalog||PLACEHOLDER_LOGO);
  return <img src={src} alt="" className={`${small?'h-7 w-7':'h-16 w-16 sm:h-20 sm:w-20'} shrink-0 object-contain`} onError={e=>{const img=e.currentTarget;const url=new URL(img.src,window.location.href);if(url.pathname==='/api/tournament-plan-analyze'&&url.searchParams.get('logo')){img.src=url.searchParams.get('logo')!;}else if(!img.src.endsWith(PLACEHOLDER_LOGO))img.src=PLACEHOLDER_LOGO;}}/>;
 }
-export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,logos,ownName,ownLogo,scorers=[],status,clock,officialDecision,prominent=false,kickoffLabel=prominent?'Nächstes Spiel':'Anpfiff'}:{home:string;away:string;homeGoals:number|null;awayGoals:number|null;time:string;phase:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;scorers?:Array<{name:string;goals:number;example?:boolean}>;status?:string;clock?:PublicTournamentMatchDetails;officialDecision?:PublicTournamentMatchDetails['officialDecision'];prominent?:boolean;kickoffLabel?:string}) {
+export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,logos,ownName,ownLogo,scorers=[],status,clock,clockFallback,officialDecision,prominent=false,kickoffLabel=prominent?'Nächstes Spiel':'Anpfiff'}:{home:string;away:string;homeGoals:number|null;awayGoals:number|null;time:string;phase:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;scorers?:Array<{name:string;goals:number;example?:boolean}>;status?:string;clock?:PublicTournamentMatchDetails;clockFallback?:React.ReactNode;officialDecision?:PublicTournamentMatchDetails['officialDecision'];prominent?:boolean;kickoffLabel?:string}) {
  const shootout = clock?.decision?.shootout;
  const organizerDecision = officialDecision ?? clock?.officialDecision;
  const resultSuffix = status !== 'finished' ? null
@@ -33,7 +33,7 @@ export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,l
           {shootout && resultSuffix ? ' ' : null}
           {resultSuffix ? <abbr className="no-underline" title={resultSuffix === 'n. V.' ? 'Nach Verlängerung' : 'Nach Elfmeterschießen'}>{resultSuffix}</abbr> : null}
         </p>
-      ) : status==='live'&&clock&&(clock.clockRunning||clock.elapsedSeconds>0)?<LiveClock clock={clock}/>:null}
+      ) : status==='live'&&clock&&(clock.clockRunning||clock.elapsedSeconds>0)?<LiveClock clock={clock}/>:clockFallback??null}
     </div><div className="flex min-w-0 flex-col items-center gap-2 text-center"><FanTeamLogo name={away} logos={logos} ownName={ownName} ownLogo={ownLogo}/><p className="fan-fixture-team text-base font-bold leading-snug break-words"><TournamentTeamName name={away} /></p></div></div>{scorers.length?<div className="mt-4 border-t border-[var(--t-border,#ffffff24)] pt-3"><p className="text-xs font-bold uppercase tracking-wider text-[var(--t-accent,#fda4af)]">Unsere Torschützen{scorers.some(s=>s.example)?' · TEST-Beispiel':''}</p>{scorers.map(s=><p key={s.name} className="mt-2 text-[15px]">⚽ {s.name}{s.goals>1?` (${s.goals})`:''}</p>)}</div>:null}</article>;
 }
 

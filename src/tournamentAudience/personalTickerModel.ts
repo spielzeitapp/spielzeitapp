@@ -1,6 +1,20 @@
 export type PersonalPlayer={id:string;team:string;name:string;profileId?:string};
-export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number};
-export type PersonalScore={home:number;away:number;goals:PersonalGoal[]};
+export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number;second?:number};
+export type PersonalClock={elapsed:number;runningSince:number|null;finished:boolean};
+export const emptyClock=():PersonalClock=>({elapsed:0,runningSince:null,finished:false});
+export function clockSeconds(clock:PersonalClock,now=Date.now()){return Math.max(0,Math.floor(clock.elapsed+(clock.runningSince===null?0:Math.max(0,now-clock.runningSince)/1000)))}
+export function clockAction(clock:PersonalClock,action:'start'|'pause'|'end'|'reset',now=Date.now()):PersonalClock{
+ if(action==='reset')return emptyClock();
+ if(action==='start')return clock.finished||clock.runningSince!==null?clock:{...clock,runningSince:now};
+ return {elapsed:clockSeconds(clock,now),runningSince:null,finished:action==='end'||clock.finished};
+}
+export function formatClock(seconds:number){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}
+export function estimatedClockSeconds(date:string|undefined,time:string,minutes:number|undefined,now=Date.now()):number|null{
+ if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return null;
+ const start=Date.parse(date+'T'+time+':00');if(!Number.isFinite(start)||now<start)return null;
+ const seconds=Math.floor((now-start)/1000);return minutes&&minutes>0?Math.min(seconds,minutes*60):seconds;
+}
+export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock};
 export type PersonalMatch={id:string;home:string;away:string;time:string;group:string;status:string;homeGoals:null;awayGoals:null};
 export type PersonalData={players:PersonalPlayer[];scores:Record<string,PersonalScore>;matches:PersonalMatch[]};
 export const emptyScore=():PersonalScore=>({home:0,away:0,goals:[]});
