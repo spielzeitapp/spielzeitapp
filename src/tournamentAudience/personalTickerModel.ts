@@ -153,3 +153,23 @@ export function assignPersonalScorer(data:PersonalData,fixture:{id:string;home:s
  if(score[target.side]<=0||!playerId)return data;
  return {...data,scores:{...data.scores,[key]:{...score,[target.side]:score[target.side]-1,goals:[...score.goals,{side:target.side,playerId,at:now,fromScore:true}]}}};
 }
+
+/** Change a private player's label without changing the ID referenced by match and goal events. */
+export function editPersonalPlayer(data:PersonalData,id:string,name:string,number:string):PersonalData {
+ const n=name.trim().slice(0,100),nr=number.replace(/\D/g,'').slice(0,3);
+ if(!n&&!nr)return data;
+ const existing=data.players.find(p=>p.id===id);
+ if(!existing)return data;
+ return {...data,players:data.players.map(p=>p.id===id?{...p,name:n,number:nr}:p)};
+}
+/** Reuse a number-only player when the name becomes known. Do not merge two named players by shirt number. */
+export function upsertPersonalPlayer(data:PersonalData,team:string,name:string,number:string):{data:PersonalData;playerId:string|null} {
+ const n=name.trim().slice(0,100),nr=number.replace(/\D/g,'').slice(0,3);
+ if(!team||!n&&!nr)return {data,playerId:null};
+ const named=n?data.players.find(p=>p.team===team&&p.name.trim().toLowerCase()===n.toLowerCase()):undefined;
+ const numbered=nr?data.players.find(p=>p.team===team&&p.number===nr&&(!n||!p.name.trim())):undefined;
+ const existing=named??numbered;
+ if(existing)return {data:editPersonalPlayer(data,existing.id,n||existing.name,nr||existing.number||''),playerId:existing.id};
+ const player={id:newLocalId(),team,name:n,number:nr};
+ return {data:{...data,players:[...data.players,player]},playerId:player.id};
+}

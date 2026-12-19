@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {Pencil} from 'lucide-react';
 import type {AudienceFixture} from './model';
-import {assignPersonalScorer,emptyScore,fixtureScoreKey,formatClock,newLocalId,playerLabel,type PersonalData,type ScorerTarget} from './personalTickerModel';
+import {assignPersonalScorer,emptyScore,fixtureScoreKey,formatClock,upsertPersonalPlayer,playerLabel,type PersonalData,type ScorerTarget} from './personalTickerModel';
 
 export function ScorerAssignment({fixture,data,change}:{fixture:AudienceFixture;data:PersonalData;change:(fn:(old:PersonalData)=>PersonalData)=>void}){
  const key=fixtureScoreKey(fixture), score=data.scores[key]??emptyScore();
@@ -12,10 +12,8 @@ export function ScorerAssignment({fixture,data,change}:{fixture:AudienceFixture;
  const open=(t:ScorerTarget)=>{setTarget(t);setName('');setNumber('')};
  const save=(playerId:string|null)=>{if(!target)return;change(old=>assignPersonalScorer(old,fixture,target,playerId));setTarget(null)};
  const add=()=>{if(!target||(!name.trim()&&!number))return;const team=fixture[target.side],n=name.trim().slice(0,100),nr=number;change(old=>{
-  const existing=old.players.find(p=>p.team===team&&(n?p.name.trim().toLowerCase()===n.toLowerCase():p.number===nr));
-  const player=existing??{id:newLocalId(),team,name:n,number:nr};
-  const players=existing?old.players.map(p=>p.id===existing.id&&nr?{...p,number:nr}:p):[...old.players,player];
-  return assignPersonalScorer({...old,players},fixture,target,player.id);
+  const linked=upsertPersonalPlayer(old,team,n,nr);
+  return linked.playerId?assignPersonalScorer(linked.data,fixture,target,linked.playerId):old;
  });setTarget(null)};
  return <section className="audience-tracked audience-scorer-edit"><h3>Torschützen nachtragen</h3><p className="audience-small">Treffer zuordnen oder korrigieren – der Spielstand bleibt gleich. Nur auf deinem Gerät.</p>
  {canAdopt?<button className="audience-secondary" onClick={()=>change(old=>{const s=old.scores[key]??emptyScore();if(s.home||s.away||s.goals.length||s.shootout||s.extraTime)return old;return {...old,scores:{...old.scores,[key]:{...s,home:fixture.homeGoals!,away:fixture.awayGoals!}}}})}>Offiziellen Stand übernehmen</button>:null}
