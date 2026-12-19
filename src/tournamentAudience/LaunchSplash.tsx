@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 /** The tournament loads underneath the short branded launch screen. */
 export function LaunchSplash({children}:{children:React.ReactNode}){
- const family=/^\/turnier-app\/family\/?$/.test(window.location.pathname);
+ const family=document.title==='Spielzeit Family'||/^\/turnier-app\/family\/?$/.test(window.location.pathname);
  const name=family?'Spielzeit Family':'Spielzeit Turniere';
  const [opening,setOpening]=useState(true);
  useEffect(()=>{const timer=window.setTimeout(()=>setOpening(false),1000);return()=>window.clearTimeout(timer)},[]);

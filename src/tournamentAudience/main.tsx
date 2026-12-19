@@ -9,6 +9,9 @@ if('serviceWorker' in navigator)window.addEventListener('load',()=>{void navigat
 try {
  const standalone=window.matchMedia('(display-mode: standalone)').matches||(navigator as Navigator&{standalone?:boolean}).standalone;
  const last=localStorage.getItem('sz:audience:last');
- if(standalone&&/^\/turnier-app\/?$/.test(window.location.pathname)&&last&&audienceTournamentId(last)===last)window.history.replaceState(null,'','/turnier-app/'+encodeURIComponent(last));
+ if(standalone&&/^\/turnier-app(?:\/family)?\/?$/.test(window.location.pathname)){
+  if(last&&audienceTournamentId(last)===last)window.history.replaceState(null,'','/turnier-app/'+encodeURIComponent(last));
+  else if(/\/family\/?$/.test(window.location.pathname))window.history.replaceState(null,'','/turnier-app/');
+ }
 }catch{/* Keep the entry screen when storage is unavailable. */}
 createRoot(document.getElementById('root')!).render(<React.StrictMode><LaunchSplash><BrowserRouter basename="/turnier-app"><Routes><Route path="*" element={<AudienceApp/>}/></Routes></BrowserRouter></LaunchSplash></React.StrictMode>);
