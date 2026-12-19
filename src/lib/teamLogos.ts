@@ -63,6 +63,11 @@ function logoLookupKey(name: string): string {
     .trim();
 }
 
+/** LAZ locations share the official Austrian FA training-centre crest. */
+export function isLazTeamName(name: string): boolean {
+  return /^laz(?: |$)/.test(logoLookupKey(String(name || '')));
+}
+
 function isOurTeamIdentity(nameOrSlug: string, options?: GetClubLogoOptions): boolean {
   if (options?.ourTeam) return true;
   const tid = String(options?.teamId ?? '').trim();
@@ -162,6 +167,7 @@ function resolveMappedLogoFile(name: string): string | null {
   const rawKey = normalizeForLookup(name);
   const key = logoLookupKey(name);
   if (!key && !rawKey) return null;
+  if (isLazTeamName(name)) return 'laz-oefb';
 
   if (isNsgHeimteamKey(key) || isNsgHeimteamKey(rawKey)) {
     return NSG_GOELSENTAL_SLUG;

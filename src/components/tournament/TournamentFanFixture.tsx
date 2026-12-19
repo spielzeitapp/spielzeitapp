@@ -11,11 +11,11 @@ function LiveClock({clock,plannedMinutes}:{clock:PublicTournamentMatchDetails;pl
  const display=remaining??seconds;
  return <p role="timer" className="mx-auto mt-2 w-fit rounded-full bg-emerald-500/15 px-3 py-1 text-lg font-bold tabular-nums text-[var(--t-live,#15803d)]">{String(Math.floor(display/60)).padStart(remaining===null?1:2,'0')}:{String(display%60).padStart(2,'0')}{remaining!==null?' Restzeit':''}{!clock.clockRunning?' · Pause':''}</p>;
 }
-import { getClubLogo, hasKnownClubLogo, PLACEHOLDER_LOGO } from '../../lib/teamLogos';
+import { getClubLogo, hasKnownClubLogo, isLazTeamName, PLACEHOLDER_LOGO } from '../../lib/teamLogos';
 const key=(name:string)=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\bu\d+\b|\b(fc|sv|sc|spg|uhg|styx|i|ii|iii)\b/g,'').replace(/[^a-z0-9]/g,'');
 export function FanTeamLogo({name,logos={},ownName,ownLogo,small=false}:{name:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;small?:boolean}) {
  const catalog=Object.entries(logos).find(([n])=>key(n)===key(name))?.[1];
- const src=displayLogoUrl(name===ownName&&ownLogo?ownLogo:hasKnownClubLogo(name)?getClubLogo(name):catalog||PLACEHOLDER_LOGO);
+ const src=displayLogoUrl(isLazTeamName(name)?getClubLogo(name):name===ownName&&ownLogo?ownLogo:hasKnownClubLogo(name)?getClubLogo(name):catalog||PLACEHOLDER_LOGO);
  return <img src={src} alt="" className={`${small?'h-7 w-7':'h-16 w-16 sm:h-20 sm:w-20'} shrink-0 object-contain`} onError={e=>{const img=e.currentTarget;const url=new URL(img.src,window.location.href);if(url.pathname==='/api/tournament-plan-analyze'&&url.searchParams.get('logo')){img.src=url.searchParams.get('logo')!;}else if(!img.src.endsWith(PLACEHOLDER_LOGO))img.src=PLACEHOLDER_LOGO;}}/>;
 }
 export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,logos,ownName,ownLogo,scorers=[],status,clock,clockFallback,plannedMinutes,renderTeam,officialDecision,prominent=false,kickoffLabel=prominent?'Nächstes Spiel':'Anpfiff'}:{home:string;away:string;homeGoals:number|null;awayGoals:number|null;time:string;phase:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;scorers?:Array<{name:string;goals:number;example?:boolean}>;status?:string;clock?:PublicTournamentMatchDetails;clockFallback?:React.ReactNode;plannedMinutes?:number;renderTeam?:(name:string,children:React.ReactNode)=>React.ReactNode;officialDecision?:PublicTournamentMatchDetails['officialDecision'];prominent?:boolean;kickoffLabel?:string}) {
