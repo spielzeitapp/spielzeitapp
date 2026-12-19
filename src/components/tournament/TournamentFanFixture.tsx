@@ -2,12 +2,14 @@ import { TournamentTeamName } from './TournamentTeamName';
 import { displayLogoUrl } from '../../lib/logoPreparation';
 import React, {useState,useEffect} from 'react';
 import type {PublicTournamentMatchDetails} from '../../lib/publicTeamTournament';
-function LiveClock({clock}:{clock:PublicTournamentMatchDetails}) {
+function LiveClock({clock,plannedMinutes}:{clock:PublicTournamentMatchDetails;plannedMinutes?:number}) {
  const [now,setNow]=useState(Date.now());
  useEffect(()=>{if(!clock.clockRunning)return;const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[clock.clockRunning]);
  const delta=clock.clockRunning&&clock.clockSampledAt?Math.max(0,Math.floor((now-Date.parse(clock.clockSampledAt))/1000)):0;
  const seconds=Math.max(0,clock.elapsedSeconds+(Number.isFinite(delta)?delta:0));
- return <p role="timer" className="mx-auto mt-2 w-fit rounded-full bg-emerald-500/15 px-3 py-1 text-lg font-bold tabular-nums text-[var(--t-live,#15803d)]">{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}{!clock.clockRunning?' · Pause':''}</p>;
+ const remaining=plannedMinutes&&Number.isFinite(plannedMinutes)&&plannedMinutes>0?Math.max(0,Math.round(plannedMinutes*60)-seconds):null;
+ const display=remaining??seconds;
+ return <p role="timer" className="mx-auto mt-2 w-fit rounded-full bg-emerald-500/15 px-3 py-1 text-lg font-bold tabular-nums text-[var(--t-live,#15803d)]">{String(Math.floor(display/60)).padStart(remaining===null?1:2,'0')}:{String(display%60).padStart(2,'0')}{remaining!==null?' Restzeit':''}{!clock.clockRunning?' · Pause':''}</p>;
 }
 import { getClubLogo, hasKnownClubLogo, PLACEHOLDER_LOGO } from '../../lib/teamLogos';
 const key=(name:string)=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\bu\d+\b|\b(fc|sv|sc|spg|uhg|styx|i|ii|iii)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -16,7 +18,7 @@ export function FanTeamLogo({name,logos={},ownName,ownLogo,small=false}:{name:st
  const src=displayLogoUrl(name===ownName&&ownLogo?ownLogo:hasKnownClubLogo(name)?getClubLogo(name):catalog||PLACEHOLDER_LOGO);
  return <img src={src} alt="" className={`${small?'h-7 w-7':'h-16 w-16 sm:h-20 sm:w-20'} shrink-0 object-contain`} onError={e=>{const img=e.currentTarget;const url=new URL(img.src,window.location.href);if(url.pathname==='/api/tournament-plan-analyze'&&url.searchParams.get('logo')){img.src=url.searchParams.get('logo')!;}else if(!img.src.endsWith(PLACEHOLDER_LOGO))img.src=PLACEHOLDER_LOGO;}}/>;
 }
-export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,logos,ownName,ownLogo,scorers=[],status,clock,clockFallback,officialDecision,prominent=false,kickoffLabel=prominent?'Nächstes Spiel':'Anpfiff'}:{home:string;away:string;homeGoals:number|null;awayGoals:number|null;time:string;phase:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;scorers?:Array<{name:string;goals:number;example?:boolean}>;status?:string;clock?:PublicTournamentMatchDetails;clockFallback?:React.ReactNode;officialDecision?:PublicTournamentMatchDetails['officialDecision'];prominent?:boolean;kickoffLabel?:string}) {
+export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,logos,ownName,ownLogo,scorers=[],status,clock,clockFallback,plannedMinutes,officialDecision,prominent=false,kickoffLabel=prominent?'Nächstes Spiel':'Anpfiff'}:{home:string;away:string;homeGoals:number|null;awayGoals:number|null;time:string;phase:string;logos?:Record<string,string>;ownName?:string|null;ownLogo?:string|null;scorers?:Array<{name:string;goals:number;example?:boolean}>;status?:string;clock?:PublicTournamentMatchDetails;clockFallback?:React.ReactNode;plannedMinutes?:number;officialDecision?:PublicTournamentMatchDetails['officialDecision'];prominent?:boolean;kickoffLabel?:string}) {
  const shootout = clock?.decision?.shootout;
  const organizerDecision = officialDecision ?? clock?.officialDecision;
  const resultSuffix = status !== 'finished' ? null
@@ -33,7 +35,7 @@ export function TournamentFanFixture({home,away,homeGoals,awayGoals,time,phase,l
           {shootout && resultSuffix ? ' ' : null}
           {resultSuffix ? <abbr className="no-underline" title={resultSuffix === 'n. V.' ? 'Nach Verlängerung' : 'Nach Elfmeterschießen'}>{resultSuffix}</abbr> : null}
         </p>
-      ) : status==='live'&&clock&&(clock.clockRunning||clock.elapsedSeconds>0)?<LiveClock clock={clock}/>:clockFallback??null}
+      ) : status==='live'&&clock&&(clock.clockRunning||clock.elapsedSeconds>0)?<LiveClock clock={clock} plannedMinutes={plannedMinutes}/>:clockFallback??null}
     </div><div className="flex min-w-0 flex-col items-center gap-2 text-center"><FanTeamLogo name={away} logos={logos} ownName={ownName} ownLogo={ownLogo}/><p className="fan-fixture-team text-base font-bold leading-snug break-words"><TournamentTeamName name={away} /></p></div></div>{scorers.length?<div className="mt-4 border-t border-[var(--t-border,#ffffff24)] pt-3"><p className="text-xs font-bold uppercase tracking-wider text-[var(--t-accent,#fda4af)]">Unsere Torschützen{scorers.some(s=>s.example)?' · TEST-Beispiel':''}</p>{scorers.map(s=><p key={s.name} className="mt-2 text-[15px]">⚽ {s.name}{s.goals>1?` (${s.goals})`:''}</p>)}</div>:null}</article>;
 }
 
