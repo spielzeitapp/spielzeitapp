@@ -18,7 +18,7 @@ export type PersonalSub={playerId:string;type:'in'|'out';second:number;at:number
 export type PersonalRole='starter'|'bench';
 export type PersonalKick={side:'home'|'away';goal:boolean;at:number};
 export type PersonalShootout={rounds:number;kicks:PersonalKick[];finished:boolean};
-export type PersonalExtraTime={startSecond:number;minutes:number;goldenGoal?:boolean;winningGoalAt?:number};
+export type PersonalExtraTime={startSecond:number;minutes:number;goldenGoal?:boolean;winningGoalAt?:number;reduction?:{startPlayers:number;minPlayers:number}};
 export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[];lineup?:Record<string,PersonalRole>;extraTime?:PersonalExtraTime;shootout?:PersonalShootout};
 export function setPlayerRole(score:PersonalScore,playerId:string,role:PersonalRole):PersonalScore{
  if(score.clock?.finished||(score.subs??[]).some(e=>e.playerId===playerId))return score;
@@ -29,12 +29,12 @@ export function playerPlaying(score:PersonalScore,playerId:string){const last=[.
 export function playerSeconds(score:PersonalScore,playerId:string,now=Date.now()){
  let total=0,start:number|null=score.lineup?.[playerId]==='starter'?0:null;
  for(const e of score.subs??[]){if(e.playerId!==playerId)continue;if(e.type==='in'&&start===null)start=e.second;else if(e.type==='out'&&start!==null){total+=Math.max(0,e.second-start);start=null}}
- return total+(start===null?0:Math.max(0,(score.clock?clockSeconds(score.clock,now):0)-start));
+ return total+(start===null?0:Math.max(0,personalPlayingSeconds(score,now)-start));
 }
 export function togglePlayer(score:PersonalScore,playerId:string,now=Date.now()):PersonalScore{
- if(score.clock?.finished)return score;
+ if(score.clock?.finished||score.extraTime?.reduction&&reductionStatus(score,now)?.remaining===0)return score;
  const type=playerPlaying(score,playerId)?'out':'in';
- return {...score,subs:[...(score.subs??[]),{playerId,type,second:score.clock?clockSeconds(score.clock,now):0,at:now}]};
+ return {...score,subs:[...(score.subs??[]),{playerId,type,second:personalPlayingSeconds(score,now),at:now}]};
 }
 export function playerLabel(player:PersonalPlayer){return [player.number?'#'+player.number:'',player.name].filter(Boolean).join(' ')||'Spieler'}
 
@@ -97,6 +97,7 @@ export function personalResultLabel(s:PersonalScore):string {
 
 export function recordPersonalGoal(s:PersonalScore,goal:PersonalGoal):PersonalScore {
  if(s.shootout||s.extraTime?.winningGoalAt!==undefined)return s;
+ if(s.extraTime?.reduction&&s.clock&&(goal.second??clockSeconds(s.clock,goal.at))>=s.extraTime.startSecond+s.extraTime.minutes*60)return finishReductionAtLimit(s,goal.at);
  const next={...s,goals:[...s.goals,goal]};
  if(s.extraTime?.goldenGoal&&s.clock&&!s.clock.finished){
   return {...next,clock:{elapsed:Math.max(s.extraTime.startSecond,goal.second??clockSeconds(s.clock,goal.at)),runningSince:null,finished:true},extraTime:{...s.extraTime,winningGoalAt:goal.at}};
@@ -111,4 +112,30 @@ export function undoPersonalGoal(s:PersonalScore):PersonalScore {
   return {...next,extraTime:{...s.extraTime,winningGoalAt:undefined},clock:{...s.clock,runningSince:null,finished:false}};
  }
  return next;
+}
+
+/** Tournament-specific golden goal with one player per side leaving after each scoreless minute. */
+export function beginReductionExtraTime(s:PersonalScore,startPlayers:number,minPlayers:number,now=Date.now()):PersonalScore {
+ if(!Number.isInteger(startPlayers)||!Number.isInteger(minPlayers)||startPlayers<2||startPlayers>11||minPlayers<1||minPlayers>=startPlayers)return s;
+ const started=beginExtraTime(s,startPlayers-minPlayers+1,now,true);
+ if(started===s||!started.extraTime)return s;
+ return {...started,extraTime:{...started.extraTime,reduction:{startPlayers,minPlayers}}};
+}
+export function reductionStatus(s:PersonalScore,now=Date.now()){
+ const extra=s.extraTime,rule=extra?.reduction;
+ if(!extra||!rule||!s.clock)return null;
+ const elapsed=Math.max(0,clockSeconds(s.clock,now)-extra.startSecond),total=extra.minutes*60;
+ const players=Math.max(rule.minPlayers,rule.startPlayers-Math.floor(elapsed/60));
+ return {players,minimum:rule.minPlayers,reduced:rule.startPlayers-players,remaining:Math.max(0,total-elapsed),nextIn:Math.min(Math.max(0,total-elapsed),60-elapsed%60),atMinimum:players===rule.minPlayers};
+}
+export function finishReductionAtLimit(s:PersonalScore,now=Date.now()):PersonalScore{
+ const state=reductionStatus(s,now);
+ if(!state||state.remaining>0||!s.clock||s.clock.finished||!s.extraTime)return s;
+ return {...s,clock:{elapsed:s.extraTime.startSecond+s.extraTime.minutes*60,runningSince:null,finished:true}};
+}
+
+export function personalPlayingSeconds(s:PersonalScore,now=Date.now()):number{
+ if(!s.clock)return 0;
+ const elapsed=clockSeconds(s.clock,now);
+ return s.extraTime?.reduction?Math.min(elapsed,s.extraTime.startSecond+s.extraTime.minutes*60):elapsed;
 }

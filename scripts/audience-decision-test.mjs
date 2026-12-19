@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {emptyScore,clockAction,emptyClock,beginExtraTime,recordPersonalGoal,undoPersonalGoal,beginShootout,recordShootoutKick,shootoutDecided,shootoutTotals,finishShootout,undoShootoutKick,playerSeconds,scoreTotals,personalResultLabel,readPersonalData,writePersonalData} from '../src/tournamentAudience/personalTickerModel.ts';
+import {emptyScore,clockAction,emptyClock,beginExtraTime,recordPersonalGoal,undoPersonalGoal,beginShootout,recordShootoutKick,shootoutDecided,shootoutTotals,finishShootout,undoShootoutKick,playerSeconds,scoreTotals,personalResultLabel,readPersonalData,writePersonalData,beginReductionExtraTime,reductionStatus,finishReductionAtLimit} from '../src/tournamentAudience/personalTickerModel.ts';
 let s={...emptyScore(),lineup:{p:'starter'},clock:clockAction(clockAction(emptyClock(),'start',1000),'end',601000),home:1,away:1};
 let g=beginExtraTime(s,3,601000,true);
 assert.equal(g.extraTime.goldenGoal,true);g=recordPersonalGoal(g,{side:'home',playerId:'p',at:631000,second:630});assert(g.clock.finished);assert.equal(playerSeconds(g,'p',999999),630);assert.equal(personalResultLabel(g),'2 : 1 · Golden Goal');assert.equal(recordPersonalGoal(g,{side:'away',playerId:null,at:633000}),g);
@@ -9,4 +9,8 @@ let p=beginShootout(e,3);p=recordShootoutKick(p,'home',true);assert.equal(record
 const replay=undoShootoutKick(p);assert(!replay.shootout.finished);assert(!shootoutDecided(replay.shootout));
 let sd=beginShootout(s,3);for(let i=0;i<3;i++){sd=recordShootoutKick(sd,'away',true);sd=recordShootoutKick(sd,'home',true)}assert(!shootoutDecided(sd.shootout));sd=recordShootoutKick(sd,'away',false);assert(!shootoutDecided(sd.shootout));sd=recordShootoutKick(sd,'home',true);assert(shootoutDecided(sd.shootout));
 const storage=new Map();globalThis.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};const data={players:[],scores:{m:finishShootout(sd)},matches:[]};assert(writePersonalData('cup',data));assert.deepEqual(readPersonalData('cup'),data);
+let r=beginReductionExtraTime(s,5,2,601000);assert.equal(r.extraTime.minutes,4);assert.equal(reductionStatus(r,660999).players,5);assert.equal(reductionStatus(r,661000).players,4);assert.equal(reductionStatus(r,721000).players,3);assert.equal(reductionStatus(r,781000).players,2);assert.equal(reductionStatus(r,841000).remaining,0);assert.equal(playerSeconds(r,'p',999999),840);assert.equal(finishReductionAtLimit(r,840000),r);r=finishReductionAtLimit(r,999999);assert(r.clock.finished);assert.equal(r.clock.elapsed,840);assert(beginShootout(r,3).shootout);
+let early=beginReductionExtraTime(s,5,2,601000);early=recordPersonalGoal(early,{side:'home',playerId:'p',at:661000,second:660});assert(early.clock.finished);assert.equal(early.clock.elapsed,660);assert.equal(personalResultLabel(early),'2 : 1 · Golden Goal');
+assert.equal(beginReductionExtraTime(s,5,5),s);
+console.log('PASS reduction by minute, configurable minimum, exact stop, penalty transition and early golden goal');
 console.log('PASS extra time, golden goal, correction, shootout early decision and sudden death, playing time and persistence');
