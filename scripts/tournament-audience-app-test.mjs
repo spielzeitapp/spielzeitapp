@@ -10,10 +10,10 @@ try{
  saveAudiencePreference('other','Heim','#123456');assert.equal(readAudiencePreference('other').team,'Heim');assert.equal(readAudiencePreference('test'),null,'preferences isolated by tournament');
  globalThis.audienceResponse={page,error:null};let view;const mount=()=>React.createElement(MemoryRouter,{initialEntries:['/test']},React.createElement(AudienceApp));const text=n=>typeof n==='string'?n:(n.children||[]).map(text).join(' ');
  await act(async()=>{view=TestRenderer.create(mount())});assert(!JSON.stringify(view.toJSON()).includes('Wähle dein Team'),'public entry opens all teams immediately');assert(view.root.findByProps({'aria-label':'Turnier-App Navigation'}));assert.equal(view.root.findByProps({className:'audience-personal'}).props.style['--audience-accent'],'#cf2039','club color is the default');await act(async()=>view.root.findByProps({'aria-label':'Tagmodus'}).props.onClick());assert.equal(view.root.findByProps({className:'audience-personal'}).props.style['--audience-accent'],'#cf2039');await act(async()=>view.root.findByProps({'aria-label':'Nachtmodus'}).props.onClick());
- await act(async()=>view.root.findByProps({className:'audience-team-switch'}).props.onClick());
+ await act(async()=>view.root.findByProps({className:'audience-team-switch audience-team-compact'}).props.onClick());
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).trim()==='Gast').props.onClick());assert(JSON.stringify(view.toJSON()).includes('Wähle deine Vereinsfarben'));await act(async()=>view.root.findByProps({'aria-label':'Blau–Weiß'}).props.onClick());assert.equal(readAudiencePreference('test').color,'#1567cf');assert.equal(readAudiencePreference('test').secondary,'#ffffff');assert.equal(readAudiencePreference('test').neutral,false);assert.equal(readAudiencePreference('test').team,'Gast');assert(view.root.findByProps({'aria-labelledby':'install-title'}));assert(JSON.stringify(view.toJSON()).includes('Zum Home-Bildschirm'));assert(JSON.stringify(view.toJSON()).includes('Lege die App zuerst auf den Home-Bildschirm'),'iPhone needs installed app before permission');
- await act(async()=>view.root.findByProps({'aria-label':'Anleitung schließen'}).props.onClick());assert(view.root.findByProps({'aria-label':'Turnier-App Navigation'}));assert(JSON.stringify(view.toJSON()).includes('Kein Spiel verpassen'));assert(JSON.stringify(view.toJSON()).includes('Benachrichtigungen einrichten'));assert(JSON.stringify(view.toJSON()).includes('Dein nächstes Spiel'));
- const navigate=async label=>act(async()=>view.root.findByProps({'aria-label':'Turnier-App Navigation'}).findAllByType('button').find(b=>text(b).includes(label)).props.onClick());await navigate('Tabellen');assert(view.root.findAllByType('table').length===1);assert(view.root.findByProps({'data-selected':true}));await navigate('Mein Team');
+ await act(async()=>view.root.findByProps({'aria-label':'Anleitung schließen'}).props.onClick());assert(view.root.findByProps({'aria-label':'Turnier-App Navigation'}));assert(JSON.stringify(view.toJSON()).includes('Newsfeed'));assert(!JSON.stringify(view.toJSON()).includes('Benachrichtigungen einrichten'));assert(JSON.stringify(view.toJSON()).includes('Dein nächstes Spiel'));
+ const navigate=async label=>act(async()=>view.root.findByProps({'aria-label':'Turnier-App Navigation'}).findAllByType('button').find(b=>text(b).includes(label)).props.onClick());await navigate('Mehr');assert(JSON.stringify(view.toJSON()).includes('Benachrichtigungen einrichten'));await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Tabellen & Platzierungen')).props.onClick());assert(view.root.findAllByType('table').length===1);assert(view.root.findByProps({'data-selected':true}));await navigate('Team');
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielverlauf ansehen')).props.onClick());assert(view.root.findByProps({'aria-labelledby':'audience-match-title'}),'game details stay inside spectator app');await act(async()=>view.root.findByProps({'aria-label':'Spielverlauf schließen'}).props.onClick());assert(JSON.stringify(view.toJSON()).includes('Spielerprofile und Torschützen werden angezeigt, sobald'));
  // Private roster and score ledger remain independent of imported results.
  const roster=view.root.findAllByProps({className:'audience-card audience-personal-roster'})[0];
@@ -21,7 +21,7 @@ try{
  await act(async()=>roster.findAllByType('form').find(f=>f.findAllByType('textarea').length).props.onSubmit({preventDefault(){}}));
  assert(JSON.stringify(view.toJSON()).includes('Testkind'));
  await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
- assert(view.root.findByProps({'aria-labelledby':'private-match-title'}),'ticker opens dedicated matchcenter dialog');
+ assert(view.root.findByProps({'aria-labelledby':'private-match-title'}),'ticker opens dedicated matchcenter dialog');assert(JSON.stringify(view.toJSON()).includes('Foto & Video'));assert(view.root.findAllByType('input').some(x=>x.props.accept==='video/*'&&x.props.capture==='environment'));
  const ticker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
@@ -53,7 +53,7 @@ try{
  const linked=JSON.parse(store.get('sz:audience:personal:v1:test'));assert.equal(linked.players.length,2);assert.equal(linked.players[0].profileId,profile.id);
  assert(JSON.stringify(view.toJSON()).includes('Spielerkarte teilen / speichern'));
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
- await navigate('Mein Team');
+ await navigate('Team');
  await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
  const linkedTicker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
  await act(async()=>linkedTicker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
@@ -64,12 +64,12 @@ try{
  assert(JSON.stringify(view.toJSON()).includes('persönliche Tore'));
  assert.equal(page.allMatches[0].scoreOur,2);
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Zurück zum Turnier')).props.onClick());
- await act(async()=>view.root.findByProps({className:'audience-color-shortcut'}).props.onClick());await act(async()=>view.root.findByProps({'aria-label':'Orange–Weiß'}).props.onClick());assert.equal(readAudiencePreference('test').color,'#f47b20');
+ await navigate('Mehr');await act(async()=>view.root.findByProps({className:'audience-color-shortcut'}).props.onClick());await act(async()=>view.root.findByProps({'aria-label':'Orange–Weiß'}).props.onClick());assert.equal(readAudiencePreference('test').color,'#f47b20');
  globalThis.audienceResponse={page:null,error:'offline'};await act(async()=>refresh());assert(JSON.stringify(view.toJSON()).includes('Verbindung unterbrochen'));assert(JSON.stringify(view.toJSON()).includes('Testcup'),'loaded content retained during failure');
  await act(async()=>view.unmount());globalThis.audienceResponse={page,error:null};await act(async()=>{view=TestRenderer.create(mount())});assert(!JSON.stringify(view.toJSON()).includes('Wähle dein Team'),'remember selected team after reopening');await act(async()=>view.unmount());
  // The neutral path skips color selection and saves an all-teams preference.
  store.delete('sz:audience:v1:test');await act(async()=>{view=TestRenderer.create(mount())});
- await act(async()=>view.root.findByProps({className:'audience-team-switch'}).props.onClick());
+ await act(async()=>view.root.findByProps({className:'audience-team-switch audience-team-compact'}).props.onClick());
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Ohne Team · Alle Spiele')).props.onClick());
  assert.equal(readAudiencePreference('test').team,'');assert.equal(readAudiencePreference('test').neutral,true);
  assert(!JSON.stringify(view.toJSON()).includes('Wähle deine Vereinsfarben'));assert(view.root.findByProps({'aria-labelledby':'install-title'}));

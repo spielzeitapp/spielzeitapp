@@ -1,3 +1,4 @@
+import {PrivateMatchMedia} from './PrivateMatchMedia';
 import React,{useEffect,useState} from 'react';
 import {Camera,UserRound,Share2,Plus,ChevronLeft} from 'lucide-react';
 import {defaultShirt,readFamily,writeFamily,familyHistory,familyReport,rememberFamilyEvent,type FamilyPlayer} from './familyModel';
@@ -7,7 +8,8 @@ import {savePhotoOnDevice} from '../lib/savePhotoOnDevice';
 import {Link} from 'react-router-dom';
 
 type Context={id:string;name:string;date:string;team:string;data:PersonalData;change:(fn:(old:PersonalData)=>PersonalData)=>void};
-export function FamilyProfile({tournament,onBack}:{tournament?:Context;onBack?:()=>void}){
+export function FamilyProfile(props:{tournament?:Context;onBack?:()=>void}){return <><FamilyProfileContent {...props}/><PrivateMatchMedia tournamentId={props.tournament?.id}/></>}
+function FamilyProfileContent({tournament,onBack}:{tournament?:Context;onBack?:()=>void}){
  const [players,setPlayers]=useState(readFamily),[active,setActive]=useState(''),[name,setName]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[note,setNote]=useState(''),[memoryPhoto,setMemoryPhoto]=useState<string>(),[card,setCard]=useState<File|null>(null);
  const player=players.find(p=>p.id===active)||players[0];
  const update=(patch:Partial<FamilyPlayer>)=>{if(!player)return false;const next=players.map(p=>p.id===player.id?{...p,...patch}:p);if(writeFamily(next)){setPlayers(next);setStatus('');return true}else {setStatus('Nicht genug Gerätespeicher. Bitte ein kleineres Foto verwenden oder ein Erinnerungsfoto entfernen.');return false}};

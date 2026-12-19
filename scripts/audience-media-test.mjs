@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {mediaKind,mediaMaxBytes} from '../src/tournamentAudience/matchMediaStore.ts';
+import {audienceDateLabel} from '../src/tournamentAudience/tournamentLinks.ts';
+assert.equal(mediaKind({name:'clip.mov',type:'video/quicktime',size:1024}),'video');
+assert.equal(mediaKind({name:'photo.jpg',type:'image/jpeg',size:1024}),'photo');
+assert.equal(mediaKind({name:'clip.MP4',type:'',size:123}),'video');
+assert.throws(()=>mediaKind({type:'video/mp4',name:'clip.mp4',size:mediaMaxBytes+1}));
+assert.throws(()=>mediaKind({type:'text/plain',name:'notes.txt',size:10}));
+assert.match(audienceDateLabel('2026-12-19'),/19.*Dezember.*2026/);
+assert.equal(audienceDateLabel('27. Nov.'),'27. Nov.');
+console.log('PASS matching media validation and Austrian date labels');

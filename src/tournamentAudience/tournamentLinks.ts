@@ -15,3 +15,6 @@ export function audienceTournamentId(raw:string):string|null{
 export type SavedAudienceTournament={id:string;name:string;date:string};
 export function savedAudienceTournaments():SavedAudienceTournament[]{try{const rows=JSON.parse(localStorage.getItem('sz:audience:recents:v1')||'[]');return Array.isArray(rows)?rows.filter(r=>r&&typeof r.id==='string'&&validId(r.id)&&typeof r.name==='string'&&typeof r.date==='string').slice(0,12):[]}catch{return []}}
 export function rememberAudienceTournament(entry:SavedAudienceTournament){try{localStorage.setItem('sz:audience:recents:v1',JSON.stringify([entry,...savedAudienceTournaments().filter(r=>r.id!==entry.id)].slice(0,12)))}catch{}}
+
+
+export function audienceDateLabel(value:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return value||'Datum offen';const date=new Date(value+'T12:00:00');if(!Number.isFinite(date.getTime()))return value;return new Intl.DateTimeFormat('de-AT',{weekday:'short',day:'numeric',month:'long',year:'numeric'}).format(date)}
