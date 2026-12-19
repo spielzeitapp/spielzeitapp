@@ -73,3 +73,5 @@
 
 /* Keep the whole LAZ place name on the second line, including Deutsch/Wagram. */
 .audience-match .tournament-laz-place{display:inline-block;white-space:nowrap;font-size:clamp(11px,3.7vw,16px);letter-spacing:-.015em}.audience-match .tournament-laz-place[data-long-place=true]{font-size:clamp(10px,3.05vw,15px)}
+
+.audience-final-heading{display:flex;align-items:center;gap:7px;color:var(--t-text)}.audience-final-heading svg{color:var(--audience-readable)}.audience-filters button{display:inline-flex;align-items:center;justify-content:center;gap:4px}.audience-projected-team{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;text-align:center;padding:2px;overflow-wrap:anywhere}.audience-projected-team strong{font-size:14px;line-height:1.2}.audience-projected-team small{font-size:10px;line-height:1.25;color:var(--t-muted)}
