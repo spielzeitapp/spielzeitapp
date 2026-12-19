@@ -1,4 +1,4 @@
-export type PersonalPlayer={id:string;team:string;name:string;profileId?:string};
+export type PersonalPlayer={id:string;team:string;name:string;number?:string;profileId?:string};
 export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number;second?:number};
 export type PersonalClock={elapsed:number;runningSince:number|null;finished:boolean};
 export const emptyClock=():PersonalClock=>({elapsed:0,runningSince:null,finished:false});
@@ -14,7 +14,21 @@ export function estimatedClockSeconds(date:string|undefined,time:string,minutes:
  const start=Date.parse(date+'T'+time+':00');if(!Number.isFinite(start)||now<start)return null;
  const seconds=Math.floor((now-start)/1000);return minutes&&minutes>0?Math.min(seconds,minutes*60):seconds;
 }
-export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock};
+export type PersonalSub={playerId:string;type:'in'|'out';second:number;at:number};
+export type PersonalScore={home:number;away:number;goals:PersonalGoal[];clock?:PersonalClock;subs?:PersonalSub[]};
+export function playerPlaying(score:PersonalScore,playerId:string){return [...(score.subs??[])].reverse().find(e=>e.playerId===playerId)?.type==='in'}
+export function playerSeconds(score:PersonalScore,playerId:string,now=Date.now()){
+ let total=0,start:number|null=null;
+ for(const e of score.subs??[]){if(e.playerId!==playerId)continue;if(e.type==='in'&&start===null)start=e.second;else if(e.type==='out'&&start!==null){total+=Math.max(0,e.second-start);start=null}}
+ return total+(start===null?0:Math.max(0,(score.clock?clockSeconds(score.clock,now):0)-start));
+}
+export function togglePlayer(score:PersonalScore,playerId:string,now=Date.now()):PersonalScore{
+ if(score.clock?.finished)return score;
+ const type=playerPlaying(score,playerId)?'out':'in';
+ return {...score,subs:[...(score.subs??[]),{playerId,type,second:score.clock?clockSeconds(score.clock,now):0,at:now}]};
+}
+export function playerLabel(player:PersonalPlayer){return [player.number?'#'+player.number:'',player.name].filter(Boolean).join(' ')||'Spieler'}
+
 export type PersonalMatch={id:string;home:string;away:string;time:string;group:string;status:string;homeGoals:null;awayGoals:null};
 export type PersonalData={players:PersonalPlayer[];scores:Record<string,PersonalScore>;matches:PersonalMatch[]};
 export const emptyScore=():PersonalScore=>({home:0,away:0,goals:[]});

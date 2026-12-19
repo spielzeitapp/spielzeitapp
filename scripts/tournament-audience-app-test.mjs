@@ -18,7 +18,7 @@ try{
  // Private roster and score ledger remain independent of imported results.
  const roster=view.root.findAllByProps({className:'audience-card audience-personal-roster'})[0];
  await act(async()=>roster.findByType('textarea').props.onChange({target:{value:'Testkind\nWeiterer Spieler'}}));
- await act(async()=>roster.findByType('form').props.onSubmit({preventDefault(){}}));
+ await act(async()=>roster.findAllByType('form').find(f=>f.findAllByType('textarea').length).props.onSubmit({preventDefault(){}}));
  assert(JSON.stringify(view.toJSON()).includes('Testkind'));
  await act(async()=>view.root.findAllByProps({className:'audience-detail-link audience-ticker-open'})[0].props.onClick());
  const ticker=view.root.findByProps({className:'audience-card audience-personal-ticker'});
@@ -31,6 +31,17 @@ try{
  assert.equal(Object.values(privateData.scores)[0].goals.length,1);
  await act(async()=>ticker.findAllByType('button').find(b=>text(b).includes('Letztes Tor zurück')).props.onClick());
  assert.equal(Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0].goals.length,0);
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Anpfiff').props.onClick());
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Einwechseln').props.onClick());
+ let trackedScore=Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0];
+ assert.equal(trackedScore.subs[0].type,'in');assert.equal(trackedScore.subs[0].playerId,privateData.players[0].id);
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Auswechseln').props.onClick());
+ trackedScore=Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0];assert.equal(trackedScore.subs[1].type,'out');
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='⚽ Tor').props.onClick());
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).trim()==='Testkind').props.onClick());
+ trackedScore=Object.values(JSON.parse(store.get('sz:audience:personal:v1:test')).scores)[0];assert.equal(typeof trackedScore.goals[0].second,'number');
+ await act(async()=>ticker.findAllByType('button').find(b=>text(b).includes('Letztes Tor zurück')).props.onClick());
+
  // Local family profile defaults to yellow, can link an existing roster entry without duplicating it.
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('Spielerprofil & Fotobox')).props.onClick());
  await act(async()=>view.root.findAllByType('button').find(b=>text(b).includes('übernehmen')&&text(b).includes('Testkind')).props.onClick());
