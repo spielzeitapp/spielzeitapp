@@ -11,5 +11,5 @@ export function splitTournamentTeamName(name: string): { prefix: string | null; 
 export function TournamentTeamName({ name }: { name: string }) {
   const { prefix, club } = splitTournamentTeamName(name);
   if (!prefix || (prefix !== 'LAZ' && /\s/.test(club))) return <>{name}</>;
-  return <><span className="whitespace-nowrap">{prefix}</span>{' '}<br />{club}</>;
+  return <><span className="whitespace-nowrap">{prefix}</span>{' '}<br />{prefix === 'LAZ' ? <span className="tournament-laz-place whitespace-nowrap" data-long-place={club.length > 12 || undefined}>{club}</span> : club}</>;
 }
