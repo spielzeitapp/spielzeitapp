@@ -33,3 +33,19 @@ export function changeTeamKit(rows:TeamKitColor[],team:string,colors:{primary:st
  const rest=rows.filter(r=>teamKitKey(r.team)!==teamKitKey(team));
  return colors&&kitHex(colors.primary)&&kitHex(colors.secondary)?[...rest,{team,...colors}]:rest;
 }
+
+/** Active and upcoming fixtures stay above completed results; unknown kickoff times follow known ones. */
+export function groupAudienceSchedule<T extends {status:string;time:string;date?:string}>(fixtures:readonly T[]){
+ const timeKey=(m:T)=>/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(m.time)?(m.date??'')+'T'+m.time:null;
+ const byTime=(direction:1|-1)=>(a:T,b:T)=>{
+  const left=timeKey(a),right=timeKey(b);
+  if(left===null||right===null)return left===right?0:left===null?1:-1;
+  return direction*left.localeCompare(right);
+ };
+ return {
+  live:fixtures.filter(m=>m.status==='live').sort(byTime(1)),
+  upcoming:fixtures.filter(m=>m.status==='upcoming').sort(byTime(1)),
+  results:fixtures.filter(m=>m.status==='finished').sort(byTime(-1)),
+  other:fixtures.filter(m=>!['live','upcoming','finished'].includes(m.status)).sort(byTime(1)),
+ };
+}
