@@ -8,7 +8,7 @@ try{
  const now=Date.parse('2026-12-19T15:50:00+01:00');
  Date.now=()=>now;
  const fixture=(id,homeTeam,awayTeam,time,kickoffAt,status)=>({id,homeTeam,awayTeam,time,kickoffAt,status,plannedMinutes:10,phase:'group',homeGoals:status==='finished'?1:null,awayGoals:status==='finished'?0:null});
- const page={publicId:'test',tournamentName:'Testcup',dateLabel:'2026-12-19',teamName:'Heim',ownParticipantName:'Heim',allMatches:[],schedule:[
+ const page={publicId:'test',tournamentName:'LAZ Stockerau Vorstufenturnier JG2015/U12 (4+1vs4+1)',dateLabel:'2026-12-19',teamName:'Heim',ownParticipantName:'Heim',allMatches:[],schedule:[
  fixture('done','Dritte','Heim','15:25','2026-12-19T15:25:00+01:00','finished'),
  fixture('live','Gast','Dritte','15:47','2026-12-19T15:47:00+01:00','live'),
  fixture('other','Gast','Dritte','15:58','2026-12-19T15:58:00+01:00','upcoming'),
@@ -20,6 +20,8 @@ try{
  const txt=n=>typeof n==='string'?n:(n.children||[]).map(txt).join(' ');
  let view;
  await act(async()=>{view=TestRenderer.create(mount())});
+ assert.equal(txt(view.root.findByType('h1')),'LAZ Stockerau Vorstufenturnier');
+ assert.equal(txt(view.root.findByProps({className:'audience-title-subtitle'})),'U12 · Jahrgang 2015');
  await act(async()=>view.root.findByProps({'aria-label':'Turnier-App Navigation'}).findAllByType('button').find(b=>txt(b).includes('Live')).props.onClick());
  const matches=view.root.findAllByProps({className:'audience-match'});
  assert.equal(matches.length,2);

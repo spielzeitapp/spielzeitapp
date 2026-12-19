@@ -53,3 +53,11 @@ export function groupAudienceSchedule<T extends {status:string;time:string;date?
  };
 }
 
+
+/** Presentation only: keep the original tournament name in the source data. */
+export function audienceTournamentHeading(name:string,ageGroup?:string|null){
+ const withoutFormat=name.trim().replace(/\s*\(\s*\d+\s*\+\s*\d+(?:\s*(?:vs\.?|gegen|:|–|-)\s*\d+\s*\+\s*\d+)?\s*\)\s*$/i,'').trim();
+ const age=withoutFormat.match(/\s+(?:JG\.?\s*(\d{4})\s*\/\s*)?(U\s*\d{1,2})$/i);
+ const title=age?withoutFormat.slice(0,age.index).trim():withoutFormat;
+ return {title:title||name.trim(),subtitle:age?[age[2].replace(/\s/g,'').toUpperCase(),age[1]?'Jahrgang '+age[1]:null].filter(Boolean).join(' · '):ageGroup?.trim()||''};
+}

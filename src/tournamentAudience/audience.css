@@ -127,3 +127,6 @@
 .audience-match-actions{display:flex;gap:6px;align-items:stretch;margin-top:6px}.audience-match-actions .audience-ticker-open{flex:1;min-width:0;width:auto;margin:0;padding:7px;gap:5px}.audience-match-actions .audience-ticker-open>span{min-width:0;font-size:13px;line-height:1.2}.audience-match-actions .audience-ticker-open small{font-size:10px;overflow-wrap:anywhere}.audience-match-media-open{flex:0 0 29%;display:flex;flex-direction:column;gap:3px;min-width:0;padding:6px;font-size:11px;line-height:1.2}.audience-match-media-open svg{color:var(--audience-readable)}.audience-media-match-label{text-align:center}.audience-media-match-label p{font-size:24px;font-weight:850;margin:8px 0 0}
 
 .audience-competition-menu button:focus-visible,.audience-match-media-open:focus-visible{outline:2px solid var(--audience-readable);outline-offset:2px}
+
+.audience-title>p.audience-title-subtitle{font-size:clamp(14px,4vw,17px);font-weight:700;line-height:1.35;color:var(--t-muted);margin-top:-4px}
+.audience-title h1{line-height:1.12;text-wrap:balance}
