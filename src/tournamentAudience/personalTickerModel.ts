@@ -1,5 +1,5 @@
 export type PersonalPlayer={id:string;team:string;name:string;number?:string;profileId?:string};
-export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number;second?:number};
+export type PersonalGoal={side:'home'|'away';playerId:string|null;at:number;second?:number;fromScore?:boolean};
 export type PersonalClock={elapsed:number;runningSince:number|null;finished:boolean};
 export const emptyClock=():PersonalClock=>({elapsed:0,runningSince:null,finished:false});
 export function clockSeconds(clock:PersonalClock,now=Date.now()){return Math.max(0,Math.floor(clock.elapsed+(clock.runningSince===null?0:Math.max(0,now-clock.runningSince)/1000)))}
@@ -108,6 +108,7 @@ export function undoPersonalGoal(s:PersonalScore):PersonalScore {
  if(s.shootout||!s.goals.length)return s;
  const last=s.goals[s.goals.length-1];
  const next={...s,goals:s.goals.slice(0,-1)};
+ if(last.fromScore)return {...next,[last.side]:next[last.side]+1};
  if(s.extraTime?.winningGoalAt===last.at&&s.clock){
   return {...next,extraTime:{...s.extraTime,winningGoalAt:undefined},clock:{...s.clock,runningSince:null,finished:false}};
  }
@@ -138,4 +139,17 @@ export function personalPlayingSeconds(s:PersonalScore,now=Date.now()):number{
  if(!s.clock)return 0;
  const elapsed=clockSeconds(s.clock,now);
  return s.extraTime?.reduction?Math.min(elapsed,s.extraTime.startSecond+s.extraTime.minutes*60):elapsed;
+}
+
+export type ScorerTarget={side:PersonalGoal['side'];index?:number};
+/** Assign an existing goal, including one previously stored in the score base. Never changes the result. */
+export function assignPersonalScorer(data:PersonalData,fixture:{id:string;home:string;away:string},target:ScorerTarget,playerId:string|null,now=Date.now()):PersonalData {
+ const key=fixtureScoreKey(fixture),score=data.scores[key];
+ if(!score||playerId!==null&&!data.players.some(p=>p.id===playerId&&p.team===fixture[target.side]))return data;
+ if(target.index!==undefined){
+  const goal=score.goals[target.index];if(!goal||goal.side!==target.side)return data;
+  return {...data,scores:{...data.scores,[key]:{...score,goals:score.goals.map((g,i)=>i===target.index?{...g,playerId}:g)}}};
+ }
+ if(score[target.side]<=0||!playerId)return data;
+ return {...data,scores:{...data.scores,[key]:{...score,[target.side]:score[target.side]-1,goals:[...score.goals,{side:target.side,playerId,at:now,fromScore:true}]}}};
 }
