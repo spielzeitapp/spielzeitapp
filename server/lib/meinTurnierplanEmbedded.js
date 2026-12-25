@@ -27,6 +27,37 @@ function plainText(value) {
     .replace(/\s+/g, ' ').trim();
 }
 
+// The compact JSON omits standings that the provider renders in its HTML.
+function readCompactGroupRankTables(html, plan) {
+  const tables = (plan.groups ?? []).map((_, index) => plan.groupRankTables?.[index] ?? []);
+  const cards = html.split(/<div\b[^>]*class="[^"]*\bcp-rank-card-stack\b[^"]*"/i);
+  for (const card of cards.slice(1)) {
+    const groupIndex = Number(card.match(/activeGroups\.includes\('(\d+)'\)/)?.[1]);
+    if (!tables[groupIndex] || tables[groupIndex].some(row => Number(row.gameCount) > 0)) continue;
+    const rows = card.split(/<div\b[^>]*role="row"[^>]*class="row\s+cp-rank-row\b[^"]*"/i).slice(1);
+    const standings = rows.map(row => {
+      const participant = row.match(/filterByTeam\('(\d+)'\)/)?.[1];
+      const rank = Number(row.match(/class="cp-rank-main">\s*(\d+)/)?.[1]);
+      const gameCount = Number(row.match(/title="common\.tournament\.matches"[^>]*>\s*(\d+)/)?.[1]);
+      const points = Number(row.match(/title="common\.tournament\.points"[^>]*>\s*(-?\d+)/)?.[1]);
+      const goals = row.match(/title="common\.tournament\.goals"[^>]*>\s*(\d+)\s*:\s*(\d+)/);
+      const record = [...row.matchAll(/<div\b[^>]*x-show="\$store\.display\.showWDL"[^>]*>\s*(\d+)\s*<\/div>/g)];
+      if (!plan.participants[participant] || !rank || !Number.isInteger(gameCount) ||
+          !Number.isInteger(points) || !goals || record.length !== 3) return null;
+      const ownGoalCount = Number(goals[1]);
+      const opponentGoalCount = Number(goals[2]);
+      const [winCount, drawCount, loseCount] = record.map(match => Number(match[1]));
+      return { participant, rank, gameCount, points, ownGoalCount, opponentGoalCount,
+        goalDifference: ownGoalCount - opponentGoalCount, winCount, drawCount, loseCount };
+    });
+    if (standings.length && standings.every(Boolean) &&
+        new Set(standings.map(row => row.participant)).size === standings.length) {
+      tables[groupIndex] = standings;
+    }
+  }
+  return tables;
+}
+
 export function extractMeinTurnierplanEmbeddedJson(html, tournamentId) {
   const compact = assignedObject(html, '_cpStadiumData');
   if (compact?.participants) {
@@ -43,7 +74,8 @@ export function extractMeinTurnierplanEmbeddedJson(html, tournamentId) {
     const finalMatchDuration = compact.finalMatchDuration
       ?? readDuration(/Spieldauer (?:in )?(?:der )?Finalrunde\s*:?\s*(\d+)\s*Minuten/i)
       ?? duration;
-    return { ...compact, name: compact.name || name, groupMatchDuration, finalMatchDuration };
+    return { ...compact, name: compact.name || name, groupMatchDuration, finalMatchDuration,
+      groupRankTables: readCompactGroupRankTables(html, compact) };
   }
   const state = assignedObject(html, 'preloadedState');
   for (const entry of Object.values(state?.tournaments ?? {})) {
